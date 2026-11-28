@@ -172,11 +172,6 @@ textarea{height:80px;resize:none}
 </section>
 
 <section id="vroute" hidden>
- <div class="maphead"><h2>地図で見る：今日はどこまで行ける？</h2>
- <p>ルートの3か所と、福井県の主な観光地12か所の今の状況がわかります。ピンを押すと、雪の量と現地の声が出ます。雪が多い日は、白いピン（屋内スポット）に切りかえられます。</p></div>
- <div class="mapwrap"><div class="msearch"><input id="mq" type="search" placeholder="場所をさがす（例：勝山駅、東尋坊）" enterkeyhint="search"><div class="mres" id="mres"></div></div>
- <div id="map"></div></div>
- <div class="jump" id="jump"></div>
  <div class="rs">
   <h2>ルートを調べる</h2>
   <div class="rsrow"><span class="rl">出発</span><div class="rin"><input id="rFrom" placeholder="出発地（例：福井駅）" autocomplete="off"><div class="mres" id="rFromRes"></div></div><button id="rHere" title="現在地">📍</button></div>
@@ -184,6 +179,11 @@ textarea{height:80px;resize:none}
   <button class="send" id="rGo" disabled>ルートを見る</button>
   <div id="rOut"></div>
  </div>
+ <div class="maphead"><h2>地図で見る：今日はどこまで行ける？</h2>
+ <p>ルートの3か所と、福井県の主な観光地12か所の今の状況がわかります。ピンを押すと、雪の量と現地の声が出ます。雪が多い日は、白いピン（屋内スポット）に切りかえられます。</p></div>
+ <div class="mapwrap"><div class="msearch"><input id="mq" type="search" placeholder="場所をさがす（例：勝山駅、東尋坊）" enterkeyhint="search"><div class="mres" id="mres"></div></div>
+ <div id="map"></div></div>
+ <div class="jump" id="jump"></div>
  <p class="mapnote">●緑：行ける　●オレンジ：注意　●赤：見合わせ　⌂白：雪の日でも楽しめる屋内スポット。線の色＝乗り物：紫の線はバス、青い点線はえちぜん鉄道（駅と駅を直線で表示）。近くまで拡大すると建物や川が見えます。</p>
  <p class="note" id="time">気象庁のデータを読みこみ中…</p>
  <div id="route"></div>
@@ -567,8 +567,8 @@ $('rGo').onclick=async()=>{
   ${car?`<div class="row"><span>🚗 車</span><b>${fmtMin(car.duration)}・${(car.distance/1000).toFixed(1)}km</b></div>`:''}
   ${walk&&walk.distance<8000?`<div class="row"><span>🚶 徒歩</span><b>${fmtMin(walk.duration)}</b></div>`:''}
   ${w?`<div class="row"><span>到着地のいま</span><b class="state ${w.st}">${word[w.st]}・積雪${w.snow}cm</b></div>`:''}
-  <div class="rbtns"><a class="main" href="${g}" target="_blank" rel="noopener">🚃🚌 電車・バスの時刻をGoogleマップで見る</a><a href="${y}" target="_blank" rel="noopener">Yahoo!乗換案内で見る</a></div>
-  <p class="s">電車・バスの時刻と乗りかえは、Googleマップなどで最新の時刻表から調べます。地図の灰色の線は車の道の目安です。</p></div>`;
+  <div class="rbtns"><a class="main" href="${g}" target="_blank" rel="noopener">🚃🚌 電車・バスの時刻をGoogleマップで見る<small style="display:block;font-weight:400;font-size:11px;opacity:.8">Googleマップが開きます。見おわったら「完了」か「戻る」でこのアプリに戻れます</small></a><a href="${y}" target="_blank" rel="noopener">Yahoo!乗換案内で見る</a></div>
+  <p class="s">下の地図に、灰色の線（車の道の目安）と、到着地まわりの雪の状況・現地の声を表示しています。</p></div>`;
  if(map&&car){
   const data={type:'Feature',geometry:car.geometry};
   if(map.getSource('mine'))map.getSource('mine').setData(data);
