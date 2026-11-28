@@ -28,8 +28,15 @@ header .t{font-size:12px;color:var(--sub)}
 .tabs button{flex:1;padding:10px 0;color:var(--sub);font-weight:600;border-bottom:2px solid transparent}
 .tabs button.on{color:var(--fg);border-color:var(--fg)}
 /* 3地点の丸 */
-.stops{display:flex;justify-content:space-around;padding:14px 8px 12px;border-bottom:1px solid var(--line)}
-.st{display:flex;flex-direction:column;align-items:center;gap:4px;width:30%}
+.stops{display:flex;gap:4px;padding:14px 10px 12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.stops::-webkit-scrollbar{display:none}
+.st.rt .ring{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #1f4e79}
+.rtag{font-style:normal;font-size:9px;color:#1f4e79;font-weight:700}
+.pcard{margin:8px 16px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.pcard b{font-size:15px}.pcard .s{font-size:12px;color:var(--sub)}
+.pcard .btns{display:flex;gap:8px;margin-top:8px}.pcard .btns button{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px}
+.st{display:flex;flex-direction:column;align-items:center;gap:3px;flex:none;width:86px}
+.st span{text-align:center;line-height:1.25;height:2.5em;overflow:hidden}
 .ring{width:64px;height:64px;border-radius:50%;border:3px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--soft)}
 .ring b{font-size:19px;line-height:1}.ring small{font-size:10px;color:var(--sub)}
 .st span{font-size:12px;font-weight:600}
@@ -95,6 +102,8 @@ textarea{height:80px;resize:none}
 .pin.alt{background:#fff;color:#333;border-color:#555;font-size:14px}
 .mk{display:flex;align-items:center;gap:4px;cursor:pointer}
 .mk .pin{width:24px;height:24px;font-size:12px}
+.mk.sm .pin{width:18px;height:18px;font-size:10px;border-width:2px}
+.mk.sm .lb{font-size:10px;font-weight:600;padding:1px 5px}
 .mk .lb{background:#fff;color:#111;font-size:12px;font-weight:700;padding:2px 7px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap}
 .mk .lb i{font-style:normal;font-weight:700;margin-left:4px}
 .mk .lb i.go{color:#1d7f46}.mk .lb i.care{color:#a86200}.mk .lb i.stop{color:#c62828}
@@ -128,6 +137,7 @@ textarea{height:80px;resize:none}
 <section id="vfeed">
  <div class="stops" id="stops"></div>
  <div class="fsearch"><input id="fq" type="search" placeholder="📍 場所で投稿をさがす（例：勝山）"></div>
+ <div id="pcard"></div>
  <div class="filter" id="filter"></div>
  <div id="feed"></div>
  <p class="note" id="feednote"></p>
@@ -135,7 +145,7 @@ textarea{height:80px;resize:none}
 
 <section id="vroute" hidden>
  <div class="maphead"><h2>地図で見る：今日はどこまで行ける？</h2>
- <p>ピンの色で今の状況がわかります。ピンを押すと、雪の量と現地の声が出ます。雪が多い日は、白いピン（屋内スポット）に切りかえられます。</p></div>
+ <p>ルートの3か所と、福井県の主な観光地12か所の今の状況がわかります。ピンを押すと、雪の量と現地の声が出ます。雪が多い日は、白いピン（屋内スポット）に切りかえられます。</p></div>
  <div class="mapwrap"><div class="msearch"><input id="mq" type="search" placeholder="場所をさがす（例：勝山駅、東尋坊）" enterkeyhint="search"><div class="mres" id="mres"></div></div>
  <div id="map"></div></div>
  <div class="jump" id="jump"></div>
@@ -186,6 +196,26 @@ const STOPS=[
  {name:'福井駅',st:'57066',snowSt:'57066',kind:'in',next:'バス「永平寺ライナー」約30分',alt:''},
  {name:'永平寺',st:'57082',snowSt:'57121',kind:'out',next:'バス → えちぜん鉄道（永平寺口〜勝山）→ バス 約60分',alt:'一乗谷朝倉氏遺跡博物館（屋内）'},
  {name:'恐竜博物館',st:'57082',snowSt:'57121',kind:'in',next:'',alt:'セーレンプラネット（福井駅直結）'}];
+/* 福井県の主な観光地（雪と気温は近くのアメダスの値） */
+const SPOTS=[
+ {name:'東尋坊',c:[136.1267,36.2378],kind:'out'},{name:'越前松島水族館',c:[136.1467,36.2526],kind:'in'},
+ {name:'あわら温泉',c:[136.2351,36.2146],kind:'in'},{name:'丸岡城',c:[136.2721,36.1524],kind:'out'},
+ {name:'一乗谷朝倉氏遺跡',c:[136.2907,35.9937],kind:'out'},{name:'平泉寺白山神社',c:[136.5412,36.0438],kind:'out'},
+ {name:'越前大野城',c:[136.4831,35.9865],kind:'out'},{name:'めがねミュージアム',c:[136.1988,35.9428],kind:'in'},
+ {name:'越前和紙の里',c:[136.2462,35.9103],kind:'in'},{name:'氣比神宮',c:[136.0746,35.6547],kind:'out'},
+ {name:'三方五湖レインボーライン',c:[135.8704,35.6024],kind:'out'},{name:'御食国若狭おばま食文化館',c:[135.7377,35.5014],kind:'in'}];
+/* 福井県のアメダス [緯度, 経度, 気温あり, 積雪あり, 名前] */
+const STN={'57001':[36.2433,136.1733,1,0,'三国'],'57026':[36.1417,136.2233,1,0,'春江'],'57051':[36.0117,135.99,1,0,'越廼'],'57066':[36.055,136.2217,1,1,'福井'],'57071':[35.9983,136.3583,0,0,'美山'],'57082':[36.0383,136.5217,1,0,'勝山'],'57106':[35.905,136.1733,0,1,'武生'],'57121':[35.9717,136.4967,1,1,'大野'],'57176':[35.9083,136.6683,0,1,'九頭竜'],'57206':[35.7667,136.2,1,1,'今庄'],'57248':[35.6533,136.0617,1,1,'敦賀'],'57286':[35.6,135.9167,1,0,'美浜'],'57311':[35.48,135.6167,0,0,'大飯'],'57317':[35.4833,135.7817,1,1,'小浜']};
+const STNAME=Object.fromEntries(Object.entries(STN).map(([k,v])=>[k,v[4]]));
+function dist(a,b){const R=6371,t=x=>x*Math.PI/180;const dLat=t(b[1]-a[1]),dLon=t(b[0]-a[0]);const h=Math.sin(dLat/2)**2+Math.cos(t(a[1]))*Math.cos(t(b[1]))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function nearest(c,need){let best=null,bd=1e9;for(const[k,v]of Object.entries(STN)){if(!v[need])continue;const d=dist(c,[v[1],v[0]]);if(d<bd){bd=d;best=k}}return best}
+let amap=null,spotsW=[];
+function condAt(c,kind,st,snowSt){
+ st=st||nearest(c,2);snowSt=snowSt||nearest(c,3);
+ const a=(amap||{})[st]||{},b=(amap||{})[snowSt]||{};
+ const snow=v(b.snow)??0,temp=v(a.temp),pre=v(a.precipitation1h)??0;
+ return {snow,temp,pre,tName:STNAME[st],sName:STNAME[snowSt],...judge(snow,temp,pre,kind)};
+}
 const STATES=[['ふつう','go'],['雪がきれい','go'],['足もとすべる','care'],['バスが遅れ','care'],['雪が多い','stop']];
 const SAMPLE=[
  {p:'福井駅',s:'ふつう',x:'駅前の恐竜広場、今日は歩きやすいです。',n:'たびびと',m:15},
@@ -214,15 +244,18 @@ async function loadWeather(){
  const lt=(await (await fetch(JMA+'latest_time.txt',{cache:'no-store'})).text()).trim();
  const map=await (await fetch(JMA+'map/'+lt.replace(/[-T:]/g,'').slice(0,12)+'00.json',{cache:'no-store'})).json();
  obsTime=new Date(lt);
- weather=STOPS.map(s=>{const a=map[s.st]||{},b=map[s.snowSt]||{};const snow=v(b.snow)??0,temp=v(a.temp),pre=v(a.precipitation1h)??0;return {...s,snow,temp,pre,...judge(snow,temp,pre,s.kind)}});
+ amap=map;
+ weather=STOPS.map(s=>({...s,...condAt(COORD[s.name],s.kind,s.st,s.snowSt),route:true}));
+ spotsW=SPOTS.map(s=>({...s,...condAt(s.c,s.kind)}));
  const hm=d=>d.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
  $('time').textContent=obsTime.toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'short'})+' '+hm(obsTime)+' の観測（確認 '+hm(new Date())+'）';
  renderStops();renderRoute();renderFeed();
 }
 
 function renderStops(){
- $('stops').innerHTML=(weather.length?weather:STOPS).map(w=>`<button class="st ${w.st||''} ${filterPlace===w.name?'sel':''}" data-p="${w.name}">
-  <div class="ring"><b>${w.snow??'…'}</b><small>cm</small></div><span>${w.name}</span><em>${w.st?word[w.st]:''}</em></button>`).join('');
+ const all=(weather.length?weather:STOPS.map(x=>({...x,route:true}))).concat(spotsW.length?spotsW:SPOTS);
+ $('stops').innerHTML=all.map(w=>`<button class="st ${w.st||''} ${filterPlace===w.name?'sel':''} ${w.route?'rt':''}" data-p="${w.name}">
+  <div class="ring"><b>${w.snow??'…'}</b><small>cm</small></div><span>${w.name}</span><em>${w.st?word[w.st]:''}</em>${w.route?'<i class="rtag">ルート</i>':''}</button>`).join('');
  $('stops').querySelectorAll('.st').forEach(b=>b.onclick=()=>{filterPlace=filterPlace===b.dataset.p?null:b.dataset.p;renderStops();renderFeed()});
  const f=$('filter');
  if(filterPlace){f.style.display='block';f.innerHTML=`${esc(filterPlace)}の投稿だけ表示中　<button>すべて見る</button>`;f.querySelector('button').onclick=()=>{filterPlace=null;renderStops();renderFeed()}}else f.style.display='none';
@@ -231,7 +264,7 @@ function renderStops(){
 
 /* ===== 3D地図（Mapbox） ===== */
 const MAPBOX_TOKEN='pk.eyJ1IjoicXV5bmhoaXAiLCJhIjoiY210eng1MjZiMGpjejJ4cjB1OXpscm11NiJ9.YRLWU1Hx2-H1tKJKbADfzA';
-const COORD={'福井駅':[136.2236,36.0621],'永平寺':[136.3553,36.0563],'恐竜博物館':[136.5076,36.0843]};
+const COORD={'福井駅':[136.2222,36.0621],'永平寺':[136.3555,36.0558],'恐竜博物館':[136.5066,36.0823]};
 let map=null,markers=[],altMarkers=[];
 const ALTS=[{name:'一乗谷朝倉氏遺跡博物館',addr:'福井県福井市安波賀中島町8-10',note:'戦国時代の町と館を屋内で体験'},{name:'セーレンプラネット',addr:'福井県福井市手寄1-4-1',note:'福井駅前のプラネタリウム（ハピリン内）'}];
 function flyTo(c,z){if(map)map.flyTo({center:c,zoom:z||16.3,pitch:65,bearing:-20,duration:2500})}
@@ -267,11 +300,12 @@ function initMap(){
   }
  });
  const j=$('jump');
- j.innerHTML=STOPS.map((s,i)=>`<button data-i="${i}">${s.name}</button>`).join('')+'<button data-all>ルート全体</button><button data-alt>⌂ 屋内スポット</button>';
+ j.innerHTML=STOPS.map((s,i)=>`<button data-i="${i}">${s.name}</button>`).join('')+'<button data-all>ルート全体</button><button data-pref>福井県全体</button><button data-alt>⌂ 屋内スポット</button>';
  j.querySelectorAll('button').forEach(b=>b.onclick=()=>{
   if(b.dataset.all!==undefined)return fitAll();
+  if(b.dataset.pref!==undefined){const bb=new mapboxgl.LngLatBounds();SPOTS.forEach(x=>bb.extend(x.c));Object.values(COORD).forEach(x=>bb.extend(x));return map.fitBounds(bb,{padding:40,pitch:40,duration:1500})}
   if(b.dataset.alt!==undefined){const c=ALTS.filter(a=>a.c).map(a=>a.c);if(c.length){const bb=new mapboxgl.LngLatBounds();c.concat([COORD['福井駅']]).forEach(x=>bb.extend(x));map.fitBounds(bb,{padding:70,pitch:50,duration:1500})}return}
-  const s=STOPS[+b.dataset.i];flyTo(COORD[s.name]);const m=markers[+b.dataset.i];if(m&&!m.getPopup().isOpen())m.togglePopup();
+  const s=STOPS[+b.dataset.i];flyTo(COORD[s.name]);const m=markers[spotsW.length+(+b.dataset.i)];if(m&&!m.getPopup().isOpen())m.togglePopup();
  });
 }
 function latestPost(place){
@@ -284,6 +318,11 @@ window.__fly=(i)=>{const s=STOPS[i];flyTo(COORD[s.name])};
 function drawPins(){
  if(!map)return;
  markers.forEach(m=>m.remove());markers=[];
+ spotsW.forEach(w=>{
+  const el=document.createElement('div');el.className='mk sm';el.innerHTML=`<div class="pin ${w.st||''}">${w.st==='stop'?'×':w.st==='care'?'!':'✓'}</div><div class="lb">${w.name}<i class="${w.st}">${word[w.st]}</i></div>`;
+  const lp=latestPost(w.name);
+  markers.push(new mapboxgl.Marker({element:el,anchor:'left',offset:[-10,0]}).setLngLat(w.c).setPopup(new mapboxgl.Popup({offset:16,maxWidth:'240px'}).setHTML(`<div class="pop"><b>${w.name}</b>　${word[w.st]}<br>積雪 ${w.snow}cm（${w.sName}）・気温 ${w.temp??'—'}℃（${w.tName}）${lp?`<div class="v">${esc(lp.s||'')}　${esc(lp.x||'')}</div>`:''}</div>`)).addTo(map));
+ });
  (weather.length?weather:STOPS).forEach((w,i)=>{
   const el=document.createElement('div');el.className='mk';el.innerHTML=`<div class="pin ${w.st||''}">${w.st==='stop'?'×':w.st==='care'?'!':'✓'}</div><div class="lb">${w.name}${w.st?`<i class="${w.st}">${word[w.st]}</i>`:''}</div>`;
   const lp=latestPost(w.name);
@@ -325,11 +364,16 @@ function renderFeed(){
  if(filterPlace)list=list.filter(o=>o.p===filterPlace);
  const fq=($('fq').value||'').trim(); if(fq)list=list.filter(o=>!o.jma&&String(o.p||'').includes(fq));
  if(obsTime&&!fq){
-  const ws=filterPlace?weather.filter(w=>w.name===filterPlace):weather;
+  const allW=weather.concat(spotsW);
+  const ws=filterPlace?allW.filter(w=>w.name===filterPlace):weather;
+  if(ws.length){
   const worst=ws.some(w=>w.st==='stop')?'stop':ws.some(w=>w.st==='care')?'care':'go';
-  const x=filterPlace?`積雪 ${ws[0].snow}cm・気温 ${ws[0].temp??'—'}℃・1時間の降水量 ${ws[0].pre}mm\n${ws[0].falling?'いま雪が降っています。':''}${ws[0].msg}`
-   :ws.map(w=>`${w.name}　積雪 ${w.snow}cm・${w.temp??'—'}℃${w.falling?'・雪が降っています':''}`).join('\n');
+  let x;
+  if(filterPlace){const w=ws[0];x=`積雪 ${w.snow}cm（${w.sName}）・気温 ${w.temp??'—'}℃（${w.tName}）・1時間の降水量 ${w.pre}mm\n${w.falling?'いま雪が降っています。':''}${w.msg}`}
+  else{const cnt=k=>spotsW.filter(w=>w.st===k).length;
+   x=ws.map(w=>`${w.name}　積雪 ${w.snow}cm・${w.temp??'—'}℃${w.falling?'・雪が降っています':''}`).join('\n')+(spotsW.length?`\nほかの観光地 ${spotsW.length}か所：行ける ${cnt('go')}・注意 ${cnt('care')}・見合わせ ${cnt('stop')}`:'')}
   list.push({jma:true,t:obsTime.getTime(),p:filterPlace||'ルート全体',s:worst,x});
+  }
  }
  list.sort((a,b)=>b.t-a.t);
  const likes=store.get('likes',{});
@@ -364,7 +408,7 @@ function chips(el,items,key){
  el.innerHTML=items.map(i=>`<button data-k="${i}">${i}</button>`).join('');
  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{pick[key]=b.dataset.k;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(key==='p')$('otherWrap').style.display=b.dataset.k==='ほかの場所'?'block':'none';checkSend()});
 }
-chips($('cPlace'),STOPS.map(s=>s.name).concat(['ほかの場所']),'p');
+chips($('cPlace'),STOPS.map(s=>s.name).concat(SPOTS.map(s=>s.name),['ほかの場所']),'p');
 chips($('cState'),STATES.map(s=>s[0]),'s');
 $('otherPlace').oninput=checkSend;
 $('openPost').onclick=()=>{$('sheet').classList.add('open');$('nick').value=store.get('nick','')};
@@ -407,11 +451,24 @@ $('mq').addEventListener('input',()=>{clearTimeout(stimer);const q=$('mq').value
   $('mres').innerHTML=list.length?list.map((it,i)=>`<button data-i="${i}">${esc(it.name)}<small>${esc(it.addr)}</small></button>`).join(''):'<button disabled>見つかりませんでした</button>';
   $('mres').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{$('mres').innerHTML='';$('mq').value=list[+b.dataset.i].name;goPlace(list[+b.dataset.i])});
  }catch(e){$('mres').innerHTML='<button disabled>検索できませんでした</button>'}},500)});
-$('fq').addEventListener('input',()=>renderFeed());
+let ftimer=null;
+$('fq').addEventListener('input',()=>{renderFeed();clearTimeout(ftimer);const q=$('fq').value.trim();if(q.length<2){$('pcard').innerHTML='';return}
+ ftimer=setTimeout(async()=>{
+  const known=STOPS.map(x=>({name:x.name,c:COORD[x.name],kind:x.kind,st:x.st,snowSt:x.snowSt})).concat(SPOTS).find(x=>x.name.includes(q));
+  let it=known;
+  if(!it){try{const r=await osmSearch(q);if(r[0]&&r[0].fukui)it={name:r[0].name,c:r[0].c,kind:'out'}}catch(e){}}
+  if(!it){$('pcard').innerHTML='<div class="pcard"><span class="s">福井県内で見つかりませんでした</span></div>';return}
+  const w=amap?condAt(it.c,it.kind,it.st,it.snowSt):null;
+  $('pcard').innerHTML=`<div class="pcard"><b>📍${esc(it.name)}</b>${w?`　<span class="state ${w.st}">${word[w.st]}</span><div>積雪 ${w.snow}cm・気温 ${w.temp??'—'}℃${w.falling?'・雪が降っています':''}</div><div class="s">近くのアメダス：積雪＝${w.sName}、気温＝${w.tName}</div>`:''}
+   <div class="btns"><button id="pcMap">地図で見る</button><button id="pcPost">ここの様子を投稿</button></div></div>`;
+  $('pcMap').onclick=()=>goPlace({name:it.name,c:it.c});
+  $('pcPost').onclick=()=>{$('openPost').click();const bs=[...document.querySelectorAll('#cPlace button')];const b=bs.find(x=>x.dataset.k===it.name)||bs[bs.length-1];b.click();if(b.dataset.k==='ほかの場所'){$('otherPlace').value=it.name;checkSend()}};
+ },500)});
 document.addEventListener('click',async e=>{
  const t=e.target.closest('[data-place]');if(!t)return;
  const name=t.dataset.place;
  if(COORD[name])return goPlace({name,c:COORD[name]});
+ const sp=SPOTS.find(x=>x.name===name);if(sp)return goPlace(sp);
  try{const r=await osmSearch(name);if(r[0])goPlace({name,c:r[0].c});else toast('地図で見つかりませんでした')}catch(err){}
 });
 
