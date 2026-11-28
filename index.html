@@ -134,6 +134,21 @@ textarea{height:80px;resize:none}
 .tag{cursor:pointer;text-decoration:underline dotted}
 #otherWrap{margin-top:8px;display:none}
 #map{height:380px;border-bottom:1px solid var(--line)}
+.rs{padding:12px 16px;border-bottom:1px solid var(--line)}
+.rs h2{font-size:16px;margin-bottom:8px}
+.rsrow{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}
+.rl{flex:none;width:34px;font-size:13px;font-weight:700;padding-top:10px}
+.rin{flex:1;position:relative}
+.rin input{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;background:var(--bg);color:var(--fg)}
+.rin .mres{position:absolute;left:0;right:0;z-index:5}
+.rsrow>button{flex:none;width:40px;height:40px;border:1px solid var(--line);border-radius:10px;font-size:16px}
+.rbox{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.rbox .row{display:flex;justify-content:space-between;padding:4px 0;font-size:14px}
+.rbox .row b{font-weight:700}
+.rbtns{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.rbtns a{display:block;text-align:center;border-radius:10px;padding:10px;font-weight:700;font-size:14px;text-decoration:none;border:1px solid var(--line);color:var(--fg)}
+.rbtns a.main{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.rbox .s{font-size:12px;color:var(--sub);margin-top:6px}
 .mapnote{font-size:11px;color:var(--sub);padding:6px 16px;border-bottom:1px solid var(--line)}
 .pin{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;background:#888}
 .pin.go{background:#1d7f46}.pin.care{background:#a86200}.pin.stop{background:#c62828}
@@ -162,6 +177,13 @@ textarea{height:80px;resize:none}
  <div class="mapwrap"><div class="msearch"><input id="mq" type="search" placeholder="場所をさがす（例：勝山駅、東尋坊）" enterkeyhint="search"><div class="mres" id="mres"></div></div>
  <div id="map"></div></div>
  <div class="jump" id="jump"></div>
+ <div class="rs">
+  <h2>ルートを調べる</h2>
+  <div class="rsrow"><span class="rl">出発</span><div class="rin"><input id="rFrom" placeholder="出発地（例：福井駅）" autocomplete="off"><div class="mres" id="rFromRes"></div></div><button id="rHere" title="現在地">📍</button></div>
+  <div class="rsrow"><span class="rl">到着</span><div class="rin"><input id="rTo" placeholder="目的地（例：東尋坊）" autocomplete="off"><div class="mres" id="rToRes"></div></div><button id="rSwap" title="入れかえ">⇅</button></div>
+  <button class="send" id="rGo" disabled>ルートを見る</button>
+  <div id="rOut"></div>
+ </div>
  <p class="mapnote">●緑：行ける　●オレンジ：注意　●赤：見合わせ　⌂白：雪の日でも楽しめる屋内スポット。線の色＝乗り物：紫の線はバス、青い点線はえちぜん鉄道（駅と駅を直線で表示）。近くまで拡大すると建物や川が見えます。</p>
  <p class="note" id="time">気象庁のデータを読みこみ中…</p>
  <div id="route"></div>
@@ -514,6 +536,47 @@ document.addEventListener('click',async e=>{
  const sp=SPOTS.find(x=>x.name===name);if(sp)return goPlace(sp);
  try{const r=await osmSearch(name);if(r[0])goPlace({name,c:r[0].c});else toast('地図で見つかりませんでした')}catch(err){}
 });
+
+/* ルートを調べる */
+const rsel={from:null,to:null};
+function placeList(){return STOPS.map(x=>({name:x.name,c:COORD[x.name]})).concat(SPOTS.map(x=>({name:x.name,c:x.c})))}
+function bindPick(inp,res,key){
+ let tm=null;
+ inp.addEventListener('input',()=>{rsel[key]=null;checkR();clearTimeout(tm);const q=inp.value.trim();if(!q){res.innerHTML='';return}
+  const local=placeList().filter(x=>x.name.includes(q));
+  const draw=(list)=>{res.innerHTML=list.slice(0,8).map((it,i)=>`<button data-i="${i}">${esc(it.name)}${it.addr?`<small>${esc(it.addr)}</small>`:''}</button>`).join('')||'<button disabled>見つかりませんでした</button>';
+   res.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const it=list[+b.dataset.i];rsel[key]=it;inp.value=it.name;res.innerHTML='';checkR()})};
+  draw(local);
+  if(q.length>=2)tm=setTimeout(async()=>{try{const r=await osmSearch(q);draw(local.concat(r.filter(x=>x.fukui).map(x=>({name:x.name,c:x.c,addr:x.addr}))))}catch(e){}},500);
+ });
+}
+function checkR(){$('rGo').disabled=!(rsel.from&&rsel.to)}
+bindPick($('rFrom'),$('rFromRes'),'from');bindPick($('rTo'),$('rToRes'),'to');
+$('rHere').onclick=()=>{if(!navigator.geolocation)return toast('現在地が使えません');navigator.geolocation.getCurrentPosition(p=>{rsel.from={name:'現在地',c:[p.coords.longitude,p.coords.latitude]};$('rFrom').value='現在地';checkR()},()=>toast('現在地を取得できませんでした'),{enableHighAccuracy:true,timeout:10000})};
+$('rSwap').onclick=()=>{[rsel.from,rsel.to]=[rsel.to,rsel.from];[$('rFrom').value,$('rTo').value]=[$('rTo').value,$('rFrom').value];checkR()};
+const fmtMin=s=>{const m=Math.round(s/60);return m<60?m+'分':Math.floor(m/60)+'時間'+(m%60)+'分'};
+$('rGo').onclick=async()=>{
+ const A=rsel.from,B=rsel.to;if(!A||!B)return;
+ $('rOut').innerHTML='<p class="s">しらべています…</p>';
+ const get=async prof=>{try{const r=await (await fetch(`https://api.mapbox.com/directions/v5/mapbox/${prof}/${A.c.join(',')};${B.c.join(',')}?geometries=geojson&overview=full&access_token=${MAPBOX_TOKEN}`)).json();return r.routes&&r.routes[0]}catch(e){return null}};
+ const [car,walk]=await Promise.all([get('driving'),get('walking')]);
+ const g=`https://www.google.com/maps/dir/?api=1&origin=${A.c[1]},${A.c[0]}&destination=${B.c[1]},${B.c[0]}&travelmode=transit`;
+ const y=`https://transit.yahoo.co.jp/search/result?from=${encodeURIComponent(A.name==='現在地'?'':A.name)}&to=${encodeURIComponent(B.name)}`;
+ const w=amap?condAt(B.c,'out'):null;
+ $('rOut').innerHTML=`<div class="rbox"><b>${esc(A.name)} → ${esc(B.name)}</b>
+  ${car?`<div class="row"><span>🚗 車</span><b>${fmtMin(car.duration)}・${(car.distance/1000).toFixed(1)}km</b></div>`:''}
+  ${walk&&walk.distance<8000?`<div class="row"><span>🚶 徒歩</span><b>${fmtMin(walk.duration)}</b></div>`:''}
+  ${w?`<div class="row"><span>到着地のいま</span><b class="state ${w.st}">${word[w.st]}・積雪${w.snow}cm</b></div>`:''}
+  <div class="rbtns"><a class="main" href="${g}" target="_blank" rel="noopener">🚃🚌 電車・バスの時刻をGoogleマップで見る</a><a href="${y}" target="_blank" rel="noopener">Yahoo!乗換案内で見る</a></div>
+  <p class="s">電車・バスの時刻と乗りかえは、Googleマップなどで最新の時刻表から調べます。地図の灰色の線は車の道の目安です。</p></div>`;
+ if(map&&car){
+  const data={type:'Feature',geometry:car.geometry};
+  if(map.getSource('mine'))map.getSource('mine').setData(data);
+  else{map.addSource('mine',{type:'geojson',data});map.addLayer({id:'mine-line',type:'line',source:'mine',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#555','line-width':5,'line-opacity':.85}})}
+  const bb=new mapboxgl.LngLatBounds();car.geometry.coordinates.forEach(c=>bb.extend(c));map.fitBounds(bb,{padding:60,pitch:45,duration:1500});
+  $('map').scrollIntoView({behavior:'smooth'});
+ }
+};
 
 renderStops();renderFeed();
 loadWeather().catch(()=>{$('time').textContent='気象庁のデータを読みこめませんでした。時間をおいてもう一度開いてください。'});
