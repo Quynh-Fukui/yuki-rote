@@ -68,6 +68,14 @@ header .t{font-size:12px;color:var(--sub)}
 .leg .pill{font-size:12px;font-weight:700}
 .leg .pill.go{color:var(--go)}.leg .pill.care{color:var(--care)}.leg .pill.stop{color:var(--stop)}
 .leg p{font-size:14px;margin-top:4px}.leg .obs{font-size:12px;color:var(--sub)}
+.trip{margin:0 16px 0 22px;padding:6px 0 10px 16px;border-left:3px dotted var(--line)}
+.step{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;margin:6px 0;border-radius:10px;background:var(--soft);border-left:5px solid #7b3fa0}
+.step.train{border-left-color:#1f4e79}
+.step .ic{font-size:20px;line-height:1.2}
+.step b{display:block;font-size:14px}.step .du{font-size:13px;font-weight:700}.step small{display:block;font-size:12px;color:var(--sub)}
+.trip .alt{font-size:12px;color:var(--sub);margin-top:4px}.trip .warn{font-size:12px;color:var(--care);margin-top:4px}
+.trip .lk a{display:inline-block;margin:6px 12px 0 0;font-size:12px;color:var(--fg)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--go)}.dot.care{background:var(--care)}.dot.stop{background:var(--stop)}
 .move{padding:8px 16px 8px 30px;font-size:13px;color:var(--sub);border-bottom:1px solid var(--line);position:relative}
 .move:before{content:"↓";position:absolute;left:14px}
 .links a{display:block;padding:12px 16px;border-bottom:1px solid var(--line);color:var(--fg);text-decoration:none;font-size:14px}
@@ -91,6 +99,11 @@ nav .plus span{width:44px;height:32px;border-radius:10px;background:var(--soft);
 .chips button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 textarea,input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:var(--bg);color:var(--fg)}
 textarea{height:80px;resize:none}
+.photo{display:inline-block;border:1px dashed var(--sub);border-radius:10px;padding:8px 14px;font-size:14px;cursor:pointer}
+#photoPrev img{max-width:120px;max-height:120px;border-radius:8px;margin-top:6px;display:block}
+#photoPrev button{font-size:12px;color:var(--sub);text-decoration:underline;margin-top:2px}
+.pimg{display:block;width:100%;max-height:340px;object-fit:cover;border-radius:12px;margin-top:6px;border:1px solid var(--line)}
+.panel{max-height:92vh;overflow:auto}
 .send{width:100%;margin-top:12px;background:var(--fg);color:var(--bg);border-radius:10px;padding:12px;font-weight:700}
 .send:disabled{opacity:.35}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:18px;font-size:13px;display:none;z-index:10}
@@ -149,7 +162,7 @@ textarea{height:80px;resize:none}
  <div class="mapwrap"><div class="msearch"><input id="mq" type="search" placeholder="場所をさがす（例：勝山駅、東尋坊）" enterkeyhint="search"><div class="mres" id="mres"></div></div>
  <div id="map"></div></div>
  <div class="jump" id="jump"></div>
- <p class="mapnote">●緑：行ける　●オレンジ：注意　●赤：見合わせ　⌂白：雪の日でも楽しめる屋内スポット。線は道路にそった目安です（永平寺〜恐竜博物館は実際は電車＋バス）。近くまで拡大すると建物や川が見えます。</p>
+ <p class="mapnote">●緑：行ける　●オレンジ：注意　●赤：見合わせ　⌂白：雪の日でも楽しめる屋内スポット。線の色＝乗り物：紫の線はバス、青い点線はえちぜん鉄道（駅と駅を直線で表示）。近くまで拡大すると建物や川が見えます。</p>
  <p class="note" id="time">気象庁のデータを読みこみ中…</p>
  <div id="route"></div>
  <div class="links">
@@ -175,6 +188,9 @@ textarea{height:80px;resize:none}
  <div class="chips" id="cState"></div>
  <div class="lbl">ひとこと（なくてもOK）</div>
  <textarea id="txt" maxlength="140" placeholder="例：駅前は雪が積もってきれい！バスは時間どおり"></textarea>
+ <div class="lbl">写真（なくてもOK）</div>
+ <label class="photo"><input type="file" accept="image/*" id="photo" hidden><span id="photoBtn">📷 写真をえらぶ・とる</span></label>
+ <div id="photoPrev"></div>
  <div class="lbl">ニックネーム（なくてもOK）</div>
  <input id="nick" maxlength="20" placeholder="例：たびびと">
  <button class="send" id="send" disabled>投稿する</button>
@@ -191,6 +207,9 @@ textarea{height:80px;resize:none}
 const FORM_ACTION='';
 const ENTRY={place:'',state:'',text:'',nick:''};
 const FEED_CSV='';
+/* 写真をみんなに見せるとき：Cloudinary（無料）の cloud name と unsigned upload preset を入れる。ENTRY.photo にフォームの写真URL用の質問番号 */
+const CLOUDINARY={cloud:'',preset:''};
+ENTRY.photo='';
 
 const STOPS=[
  {name:'福井駅',st:'57066',snowSt:'57066',kind:'in',next:'バス「永平寺ライナー」約30分',alt:''},
@@ -278,16 +297,18 @@ function initMap(){
  map.on('style.load',async()=>{
   map.addSource('dem',{type:'raster-dem',url:'mapbox://mapbox.mapbox-terrain-dem-v1',tileSize:512});
   map.setTerrain({source:'dem',exaggeration:1.5});
-  const pts=STOPS.map(s=>COORD[s.name]);
-  let line=pts;
-  try{
-   const u='https://api.mapbox.com/directions/v5/mapbox/driving/'+pts.map(p=>p.join(',')).join(';')+'?geometries=geojson&overview=full&access_token='+MAPBOX_TOKEN;
-   const r=await (await fetch(u)).json();
-   if(r.routes&&r.routes[0])line=r.routes[0].geometry.coordinates;
-  }catch(e){}
-  map.addSource('route',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:line}}});
-  map.addLayer({id:'route-line',type:'line',source:'route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#1f4e79','line-width':5,'line-opacity':.85}});
-  map.addLayer({id:'route-arrows',type:'symbol',source:'route',layout:{'symbol-placement':'line','symbol-spacing':80,'text-field':'▶','text-size':14,'text-rotation-alignment':'map','text-keep-upright':false,'text-allow-overlap':true},paint:{'text-color':'#1f4e79'}});
+  const ST2={'永平寺口駅':[136.3267,36.0959],'勝山駅':[136.4921,36.0563]};
+  async function road(p1,p2){try{const r=await (await fetch('https://api.mapbox.com/directions/v5/mapbox/driving/'+p1.join(',')+';'+p2.join(',')+'?geometries=geojson&overview=full&access_token='+MAPBOX_TOKEN)).json();if(r.routes&&r.routes[0])return r.routes[0].geometry.coordinates}catch(e){}return [p1,p2]}
+  const segs=[
+   {m:'bus',c:await road(COORD['福井駅'],COORD['永平寺'])},
+   {m:'bus',c:await road(COORD['永平寺'],ST2['永平寺口駅'])},
+   {m:'train',c:[ST2['永平寺口駅'],ST2['勝山駅']]},
+   {m:'bus',c:await road(ST2['勝山駅'],COORD['恐竜博物館'])}];
+  map.addSource('route',{type:'geojson',data:{type:'FeatureCollection',features:segs.map(x=>({type:'Feature',properties:{m:x.m},geometry:{type:'LineString',coordinates:x.c}}))}});
+  map.addLayer({id:'route-bus',type:'line',source:'route',filter:['==',['get','m'],'bus'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#7b3fa0','line-width':5,'line-opacity':.9}});
+  map.addLayer({id:'route-train',type:'line',source:'route',filter:['==',['get','m'],'train'],paint:{'line-color':'#1f4e79','line-width':5,'line-dasharray':[1.5,1]}});
+  map.addLayer({id:'route-arrows',type:'symbol',source:'route',layout:{'symbol-placement':'line','symbol-spacing':80,'text-field':'▶','text-size':13,'text-rotation-alignment':'map','text-keep-upright':false,'text-allow-overlap':true},paint:{'text-color':['match',['get','m'],'train','#1f4e79','#7b3fa0']}});
+  for(const[n,c]of Object.entries(ST2)){const el=document.createElement('div');el.className='mk sm';el.innerHTML=`<div class="pin" style="background:#1f4e79">🚃</div><div class="lb">${n}</div>`;new mapboxgl.Marker({element:el,anchor:'left',offset:[-10,0]}).setLngLat(c).addTo(map)}
   fitAll();
   drawPins();
   for(const a of ALTS){
@@ -332,12 +353,25 @@ function drawPins(){
   markers.push(new mapboxgl.Marker({element:el,anchor:'left',offset:[-12,0]}).setLngLat(COORD[w.name]).setPopup(new mapboxgl.Popup({offset:18,maxWidth:'240px'}).setHTML(html)).addTo(map));
  });
 }
+const LEGS={
+ '福井駅':{steps:[{m:'bus',t:'特急永平寺ライナー（京福バス）',d:'約30分',n:'乗り場：福井駅東口バスターミナル 1番'}],
+  alt:'べつの行き方：🚃 えちぜん鉄道 福井→永平寺口（約25分・490円）→ 🚌 京福バス 永平寺口→永平寺（約13分・430円）',
+  links:[['京福バス 運行情報','https://bus.keifuku.co.jp/']]},
+ '永平寺':{steps:[{m:'bus',t:'京福バス　永平寺 → 永平寺口駅',d:'約13分・430円'},{m:'train',t:'えちぜん鉄道 勝山永平寺線　永平寺口 → 勝山',d:'約30分',n:'1時間に1〜2本。乗る前に時刻を確認'},{m:'bus',t:'コミュニティバス　勝山駅 → 恐竜博物館',d:'約15分'}],
+  alt:'ぜんぶで約60分＋乗りかえの待ち時間',
+  links:[['えちぜん鉄道 運行情報','https://www.echizen-tetudo.co.jp/'],['京福バス 運行情報','https://bus.keifuku.co.jp/']]}};
+const MODE={bus:['🚌','バス'],train:['🚃','電車'],walk:['🚶','徒歩']};
 function renderRoute(){
  drawPins();
- $('route').innerHTML=weather.map(r=>`<div class="leg"><h3>${r.name}<span class="pill ${r.st}">${word[r.st]}</span></h3>
+ const snowy=weather.some(w=>w.snow>=10||w.falling);
+ $('route').innerHTML=weather.map(r=>{const L=LEGS[r.name];return `<div class="leg"><h3><span class="dot ${r.st}"></span>${r.name}<span class="pill ${r.st}">${word[r.st]}</span></h3>
   <p>積雪 ${r.snow}cm　${r.falling?'いま雪が降っています。':''}${r.msg}</p>
   ${r.st==='stop'&&r.alt?`<p>かわりに：${r.alt}</p>`:''}
-  <p class="obs">気温 ${r.temp??'—'}℃・1時間の降水量 ${r.pre}mm</p></div>${r.next?`<div class="move">${r.next}</div>`:''}`).join('');
+  <p class="obs">気温 ${r.temp??'—'}℃・1時間の降水量 ${r.pre}mm</p></div>
+  ${L?`<div class="trip">${L.steps.map(x=>`<div class="step ${x.m}"><span class="ic">${MODE[x.m][0]}</span><div><b>${x.t}</b><span class="du">${x.d}</span>${x.n?`<small>${x.n}</small>`:''}</div></div>`).join('')}
+   ${L.alt?`<p class="alt">${L.alt}</p>`:''}
+   ${snowy?'<p class="warn">雪の日は遅れることがあります。出発前に運行情報を見てください。</p>':''}
+   <p class="lk">${L.links.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t} ›</a>`).join('')}</p></div>`:''}`}).join('');
 }
 
 /* 投稿の読みこみ */
@@ -347,7 +381,7 @@ async function loadPosts(){
  if(!FEED_CSV)return;
  try{
   const rows=parseCSV(await (await fetch(FEED_CSV,{cache:'no-store'})).text()).slice(1);
-  remote=rows.map(r=>({t:new Date(r[0].replace(/\//g,'-').replace(' ','T')).getTime(),p:r[1],s:r[2],x:r[3],n:r[4]})).filter(o=>o.p);
+  remote=rows.map(r=>({t:new Date(r[0].replace(/\//g,'-').replace(' ','T')).getTime(),p:r[1],s:r[2],x:r[3],n:r[4],img:r[5]||''})).filter(o=>o.p);
   remoteErr=false;
  }catch(e){remoteErr=true}
  renderFeed();
@@ -384,6 +418,7 @@ function renderFeed(){
    <div class="meta"><b>${o.jma?'気象庁アメダス':esc(o.n||'旅の人')}</b><span class="tag" data-place="${esc(o.p)}">📍${esc(o.p)}</span><span class="ago">${ago(Math.round((now-o.t)/60000))}</span></div>
    ${o.jma?`<span class="state ${o.s}">${word[o.s]}</span>`:o.s?`<span class="state ${stateCls(o.s)}">${esc(o.s)}</span>`:''}
    ${o.x?`<p>${esc(o.x)}</p>`:''}
+   ${o.img&&/^(data:image\/|https:\/\/)/.test(o.img)?`<img class="pimg" src="${esc(o.img)}" alt="${esc(o.p)}の写真" loading="lazy">`:''}
    ${o.jma?'':`<div class="acts"><button data-like="${esc(id)}" class="${liked?'on':''}">👍 役に立った${liked?' 1':''}</button>${o.sample?'<span>サンプル</span>':''}${o.local?'<span>この端末だけ</span>':''}</div>`}
   </div></div>`}).join('')||'<p class="note">この3時間の投稿はまだありません。</p>';
  $('feed').querySelectorAll('[data-like]').forEach(b=>b.onclick=()=>{const l=store.get('likes',{});l[b.dataset.like]=!l[b.dataset.like];store.set('likes',l);renderFeed()});
@@ -411,6 +446,10 @@ function chips(el,items,key){
 chips($('cPlace'),STOPS.map(s=>s.name).concat(SPOTS.map(s=>s.name),['ほかの場所']),'p');
 chips($('cState'),STATES.map(s=>s[0]),'s');
 $('otherPlace').oninput=checkSend;
+let photoData='',photoBlob=null;
+function resizeImg(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const M=900,k=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{photoBlob=b;res(c.toDataURL('image/jpeg',0.72))},'image/jpeg',0.72)};im.onerror=rej;im.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)})}
+function clearPhoto(){photoData='';photoBlob=null;$('photo').value='';$('photoPrev').innerHTML='';$('photoBtn').textContent='📷 写真をえらぶ・とる'}
+$('photo').onchange=async()=>{const f=$('photo').files[0];if(!f)return;try{photoData=await resizeImg(f);$('photoPrev').innerHTML=`<img src="${photoData}" alt="えらんだ写真"><button type="button" id="photoDel">写真をはずす</button>`;$('photoBtn').textContent='📷 写真をかえる';$('photoDel').onclick=clearPhoto}catch(e){toast('写真を読みこめませんでした');clearPhoto()}};
 $('openPost').onclick=()=>{$('sheet').classList.add('open');$('nick').value=store.get('nick','')};
 $('close').onclick=()=>$('sheet').classList.remove('open');
 $('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.remove('open')};
@@ -418,15 +457,19 @@ function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';
 $('send').onclick=async()=>{
  const post={t:Date.now(),p:placeVal(),s:pick.s,x:$('txt').value.trim(),n:$('nick').value.trim()};
  store.set('nick',post.n);
+ if(photoData)post.img=photoData;
+ let photoUrl='';
+ if(photoBlob&&CLOUDINARY.cloud&&CLOUDINARY.preset){try{const fd=new FormData();fd.append('file',photoBlob);fd.append('upload_preset',CLOUDINARY.preset);const r=await (await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY.cloud}/image/upload`,{method:'POST',body:fd})).json();photoUrl=r.secure_url||''}catch(e){}}
  if(FORM_ACTION){
   const fd=new URLSearchParams();
   fd.append('entry.'+ENTRY.place,post.p);fd.append('entry.'+ENTRY.state,post.s);
   if(post.x)fd.append('entry.'+ENTRY.text,post.x);if(post.n)fd.append('entry.'+ENTRY.nick,post.n);
+  if(photoUrl&&ENTRY.photo)fd.append('entry.'+ENTRY.photo,photoUrl);
   try{await fetch(FORM_ACTION,{method:'POST',mode:'no-cors',body:fd});toast('投稿しました。数分で表示されます')}catch(e){toast('送信できませんでした')}
  }else{
-  const m=store.get('mine',[]);m.push(post);store.set('mine',m);toast('投稿しました（いまはこの端末だけに表示）');
+  let m=store.get('mine',[]);m.push(post);m=m.slice(-15);store.set('mine',m);if(post.img&&!(store.get('mine',[]).slice(-1)[0]||{}).img){m[m.length-1].img='';store.set('mine',m.filter(x=>!x.img||x===post));toast('写真が大きすぎて保存できませんでした')}toast('投稿しました（いまはこの端末だけに表示）');
  }
- $('txt').value='';$('otherPlace').value='';$('otherWrap').style.display='none';pick={p:null,s:null};document.querySelectorAll('.chips button').forEach(x=>x.classList.remove('on'));$('send').disabled=true;
+ clearPhoto();$('txt').value='';$('otherPlace').value='';$('otherWrap').style.display='none';pick={p:null,s:null};document.querySelectorAll('.chips button').forEach(x=>x.classList.remove('on'));$('send').disabled=true;
  $('sheet').classList.remove('open');filterPlace=null;show('feed');renderStops();renderFeed();
 };
 
