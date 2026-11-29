@@ -356,7 +356,7 @@ function initMap(){
   map.addLayer({id:'route-arrows',type:'symbol',source:'route',layout:{'symbol-placement':'line','symbol-spacing':80,'text-field':'▶','text-size':13,'text-rotation-alignment':'map','text-keep-upright':false,'text-allow-overlap':true},paint:{'text-color':['match',['get','m'],'train','#1f4e79','#7b3fa0']}});
   for(const[n,c]of Object.entries(ST2)){const el=document.createElement('div');el.className='mk sm';el.innerHTML=`<div class="pin" style="background:#1f4e79">🚃</div><div class="lb">${n}</div>`;new mapboxgl.Marker({element:el,anchor:'left',offset:[-10,0]}).setLngLat(c).addTo(map)}
   fitAll();
-  drawPins();drawCourse(false);drawAcc();
+  drawPins();drawCourse(false);drawAcc();map.once('idle',()=>{drawCourse(false);drawAcc()});
   for(const a of ALTS){
    try{
     const g=await (await fetch('https://api.mapbox.com/geocoding/v5/mapbox.places/'+encodeURIComponent(a.addr)+'.json?country=jp&language=ja&limit=1&access_token='+MAPBOX_TOKEN)).json();
@@ -419,7 +419,7 @@ function segDistKm(p,a,b){const kx=91.0,ky=111.0;const ax=a[0]*kx,ay=a[1]*ky,bx=
 function accNear(a,b,km){let n=0,ped=0;for(const r of ACC){if(segDistKm([r[0],r[1]],a,b)<=km){n++;if(r[5])ped++}}return {n,ped}}
 let accOn=true;
 function drawAcc(){
- if(!map||!map.isStyleLoaded()||!ACC.length)return;
+ if(!map||!ACC.length)return;try{map.getStyle()}catch(e){return}
  const data={type:'FeatureCollection',features:ACC.map(r=>({type:'Feature',properties:{ped:r[5],t:`${r[2]}年${r[3]}月・${r[4]===3?'凍結':'積雪'}路面${r[5]?'・歩行者がまきこまれた事故':''}`},geometry:{type:'Point',coordinates:[r[0],r[1]]}}))};
  if(map.getSource('acc')){map.getSource('acc').setData(data);return}
  map.addSource('acc',{type:'geojson',data});
@@ -486,7 +486,7 @@ function renderPlan(){
  drawCourse(false);
 }
 function drawCourse(fly){
- if(!map||!map.isStyleLoaded()||!planRes.length)return;
+ if(!map||!planRes.length)return;try{map.getStyle()}catch(e){return}
  const r=planRes.find(x=>x.id===planSel)||planRes[0];
  const pts=[COORD['福井駅'],...r.visit.map(v=>PC[v.n]),COORD['福井駅']];
  const feats=[];for(let i=0;i<pts.length-1;i++){const st=i<r.visit.length?r.visit[i].st:(r.visit[r.visit.length-1]||{}).st||'go';feats.push({type:'Feature',properties:{st},geometry:{type:'LineString',coordinates:[pts[i],pts[i+1]]}})}
