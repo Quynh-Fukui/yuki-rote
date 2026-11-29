@@ -209,6 +209,24 @@ textarea{height:80px;resize:none}
 .treasure{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px;text-align:center;background:radial-gradient(circle,#fff8e1,#f3e2b8);border:6px solid var(--rc);border-radius:18px;color:#3b2a14}
 .tr-r{font-weight:800;color:var(--rc);font-size:15px}.tr-ic{font-size:64px}.tr-n{font-size:24px;font-weight:900}.tr-d{font-size:13px}.tr-t{font-size:12px;margin-top:8px;background:rgba(255,255,255,.7);padding:6px 10px;border-radius:10px}
 #digMsg{text-align:center;font-size:14px;min-height:40px}
+.digguide{display:flex;align-items:center;gap:10px;max-width:360px;margin:0 auto}
+.digguide img{width:56px;height:56px;border-radius:50%;border:3px solid #f28c38;flex:none}
+#digSay{position:relative;background:var(--soft);border-radius:14px;padding:8px 12px;font-size:14px;font-weight:700;flex:1}
+#digSay.pop{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.85)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
+.ground{position:absolute;inset:0;background:radial-gradient(circle at 30% 30%,#8a6a4a,#5d432c);}
+.bone{position:absolute;font-size:44px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));transition:transform .5s}
+.bone.found{animation:bonepop .5s}
+@keyframes bonepop{50%{transform:translate(-50%,-50%) scale(1.6)}}
+.bone.fly{left:50%!important;top:50%!important;opacity:0;transition:all .7s ease-in}
+.treasure{opacity:0;transform:scale(.6) rotateY(90deg);transition:all .6s cubic-bezier(.2,1.6,.4,1);pointer-events:none}
+.treasure.show{opacity:1;transform:none}
+.flake{position:absolute;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 2px #9bbbd8;pointer-events:none;animation:fl .6s ease-out forwards}
+@keyframes fl{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+.conf{position:absolute;top:-10px;width:9px;height:14px;pointer-events:none;animation:cf 2s ease-in forwards}
+@keyframes cf{to{transform:translateY(420px) rotate(var(--r));opacity:.2}}
+.bcount{letter-spacing:2px}
+.digbtns{display:flex;gap:8px;margin-top:10px}.digbtns .send{flex:1;margin:0}
 </style>
 </head>
 <body>
@@ -290,6 +308,7 @@ textarea{height:80px;resize:none}
 <div class="toast" id="toast"></div>
 <div id="dig">
  <div class="top"><button id="digClose">閉じる</button><b id="digTitle">雪をほる</b><span style="width:40px"></span></div>
+ <div class="digguide"><img src="icon-192.png" alt="恐竜"><p id="digSay">雪をほってみよう！</p></div>
  <div id="digStage"></div>
  <p id="digMsg"></p>
  <p class="note">化石カードは、この端末の中に保存されます。カードの恐竜は、福井県で見つかった恐竜です。</p>
@@ -948,12 +967,12 @@ function renderDig(){
 }
 function near(c,km){return new Promise(res=>{if(!navigator.geolocation)return res(false);navigator.geolocation.getCurrentPosition(p=>{const dx=(p.coords.longitude-c[0])*91,dy=(p.coords.latitude-c[1])*111;res(Math.hypot(dx,dy)<=km)},()=>res(false),{timeout:8000,maximumAge:60000})})}
 async function openDig(n,snow){
- const f=FOSSIL[n];const r=rareOf(snow);const R=RARE[r];const have=digBook[n];
+ const f=FOSSIL[n];const r=rareOf(snow);const R=RARE[r];
  $('dig').classList.add('on');$('digTitle').textContent=n;
- $('digStage').innerHTML=`<div class="treasure" style="--rc:${R.c}"><div class="tr-r">${R.k}</div><div class="tr-ic">🦴</div><div class="tr-n">${esc(f.f)}</div><div class="tr-d">${esc(f.d)}</div><div class="tr-t">📍${esc(n)}：${esc(f.t)}</div></div><canvas id="digCv" width="600" height="600"></canvas>`;
- $('digMsg').innerHTML=have?'このカードはもう見つけています。もう一度ほってみよう。':`積雪 <b>${snow}cm</b>　→　雪の厚さ：<b style="color:${R.c}">${R.k}</b>`;
- const ok=have||DEMO||await near(PC[n]||COORD[n],0.6);
- if(!ok){$('digMsg').innerHTML=`${esc(n)}に着いたら、ほれるようになります（いまの場所から遠いようです）。<br><button class="send ghost" id="digForce">デモとして着いたことにする</button>`;$('digForce').onclick=()=>startDig(n,snow,r);drawSnowLayer(snow,false);return}
+ $('digStage').innerHTML='<canvas id="digCv" width="600" height="600"></canvas>';
+ const ok=digBook[n]||DEMO||await near(PC[n]||COORD[n],0.6);
+ drawSnowLayer(snow,false);
+ if(!ok){$('digMsg').innerHTML=`${esc(n)}に着いたら、ほれるようになります（いまの場所から遠いようです）。<br><button class="send ghost" id="digForce">デモとして着いたことにする</button>`;$('digForce').onclick=()=>startDig(n,snow,r);say('ここはまだ遠いみたい…');return}
  startDig(n,snow,r);
 }
 function drawSnowLayer(snow,active){
@@ -962,21 +981,43 @@ function drawSnowLayer(snow,active){
  const layers=1+rareOf(snow);
  for(let i=0;i<1400*layers;i++){const x=Math.random()*600,y=Math.random()*600,rr=Math.random()*3+1;g.fillStyle=Math.random()<.5?'rgba(190,214,236,.55)':'rgba(255,255,255,.9)';g.beginPath();g.arc(x,y,rr,0,7);g.fill()}
  g.fillStyle='rgba(120,160,200,.18)';for(let i=0;i<layers*3;i++){g.beginPath();g.ellipse(Math.random()*600,Math.random()*600,140,40,Math.random(),0,7);g.fill()}
- g.fillStyle='#5b84b1';g.font='700 30px sans-serif';g.textAlign='center';g.fillText(active?'ゆびで雪をほろう ⛏':'🔒',300,300);
+ if(!active){g.fillStyle='#5b84b1';g.font='700 40px sans-serif';g.textAlign='center';g.fillText('🔒',300,310)}
 }
+/* 効果音（ザクッ・キラーン）とふるえ */
+let AC=null;function sfx(kind){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;
+ if(kind==='dig'){const len=.07,buf=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const src=AC.createBufferSource();src.buffer=buf;const fl=AC.createBiquadFilter();fl.type='bandpass';fl.frequency.value=1800;const gn=AC.createGain();gn.gain.value=.25;src.connect(fl).connect(gn).connect(AC.destination);src.start(t)}
+ else{[880,1175,1568].forEach((fq,i)=>{const o=AC.createOscillator(),gn=AC.createGain();o.type='triangle';o.frequency.value=fq;gn.gain.setValueAtTime(.0001,t+i*.09);gn.gain.exponentialRampToValueAtTime(.25,t+i*.09+.02);gn.gain.exponentialRampToValueAtTime(.0001,t+i*.09+(kind==='win'?.6:.3));o.connect(gn).connect(AC.destination);o.start(t+i*.09);o.stop(t+i*.09+.7)})}
+}catch(e){}}
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+function say(t){const b=$('digSay');if(b){b.textContent=t;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}}
+function spray(x,y){const st=$('digStage');if(!st||st.querySelectorAll('.flake').length>40)return;for(let i=0;i<3;i++){const e=document.createElement('i');e.className='flake';const b=st.getBoundingClientRect();e.style.left=(x*b.width/600)+'px';e.style.top=(y*b.height/600)+'px';e.style.setProperty('--dx',(Math.random()*80-40)+'px');e.style.setProperty('--dy',(-30-Math.random()*50)+'px');st.appendChild(e);setTimeout(()=>e.remove(),600)}}
 function startDig(n,snow,r){
- const R=RARE[r];const cv=$('digCv');const g=cv.getContext('2d');drawSnowLayer(snow,true);
- $('digMsg').innerHTML=`積雪 <b>${snow}cm</b> → 雪の厚さ：<b style="color:${R.c}">${R.k}</b>　<span id="digPct">0%</span>`;
- let down=false,done=false,strokes=0;
- const pos=e=>{const b=cv.getBoundingClientRect();const p=e.touches?e.touches[0]:e;return [(p.clientX-b.left)*600/b.width,(p.clientY-b.top)*600/b.height]};
+ const R=RARE[r];const f=FOSSIL[n];const st=$('digStage');const N=3+(r===2?1:0);
+ /* 骨のかけらを、雪の下にランダムにかくす */
+ const bones=[];while(bones.length<N){const p={x:90+Math.random()*420,y:90+Math.random()*420,rot:Math.random()*360,found:false};if(bones.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>150))bones.push(p)}
+ st.innerHTML=`<div class="ground"></div>${bones.map((b,i)=>`<span class="bone" id="bone${i}" style="left:${b.x/6}%;top:${b.y/6}%;transform:translate(-50%,-50%) rotate(${b.rot}deg)">🦴</span>`).join('')}<canvas id="digCv" width="600" height="600"></canvas>
+  <div class="treasure" id="digCard" style="--rc:${R.c}"><div class="tr-r">${R.k}</div><div class="tr-ic">🦖</div><div class="tr-n">${esc(f.f)}</div><div class="tr-d">${esc(f.d)}</div><div class="tr-t">📍${esc(n)}：${esc(f.t)}</div></div>`;
+ drawSnowLayer(snow,true);const cv=$('digCv');const g=cv.getContext('2d');
+ const upd=()=>{const k=bones.filter(b=>b.found).length;$('digMsg').innerHTML=`積雪 <b>${snow}cm</b>・雪の厚さ <b style="color:${R.c}">${R.k}</b>　<span class="bcount">${'🦴'.repeat(k)}${'▫️'.repeat(N-k)}</span>`};
+ upd();say(`雪の下に骨が${N}つかくれてるよ！ゆびでほってみて`);
+ let down=false,done=false,cnt=0,lastHint=0;
+ const pos=e=>{const bb=cv.getBoundingClientRect();const p=e.touches?e.touches[0]:e;return [(p.clientX-bb.left)*600/bb.width,(p.clientY-bb.top)*600/bb.height]};
+ const cleared=(x,y,rad)=>{const d=g.getImageData(Math.max(0,x-rad),Math.max(0,y-rad),rad*2,rad*2).data;let c=0,t=0;for(let i=3;i<d.length;i+=16){t++;if(d[i]<40)c++}return c/t};
  const dig=e=>{if(!down||done)return;e.preventDefault();const [x,y]=pos(e);g.globalCompositeOperation='destination-out';g.beginPath();g.arc(x,y,R.brush,0,7);g.fill();
-  if(++strokes%6===0){const d=g.getImageData(0,0,600,600).data;let clear=0;for(let i=3;i<d.length;i+=64)if(d[i]<40)clear++;const pct=clear/(d.length/64);
-   const el=$('digPct');if(el)el.textContent=Math.min(100,Math.round(pct/R.need*100))+'%';
-   if(pct>=R.need){done=true;cv.classList.add('gone');digBook[n]={r:Math.max(r,(digBook[n]||{}).r??0),t:Date.now()};store.set('digBook',digBook);
-    $('digMsg').innerHTML=`🎉 <b>${esc(FOSSIL[n].f)}</b> を見つけた！（${R.k}）`;renderDig()}}};
+  if(++cnt%4===0){sfx('dig');spray(x,y)}
+  /* 近いかどうかを恐竜が教える */
+  const left=bones.filter(b=>!b.found);if(left.length&&Date.now()-lastHint>900){const dmin=Math.min(...left.map(b=>Math.hypot(b.x-x,b.y-y)));lastHint=Date.now();say(dmin<70?'すぐそこ！もう少し！':dmin<150?'あったかい…近いぞ！':'うーん、ここじゃないかも')}
+  /* 骨が出てきたか */
+  bones.forEach((b,i)=>{if(!b.found&&cleared(b.x,b.y,28)>.55){b.found=true;const el=$('bone'+i);el.classList.add('found');sfx('found');buzz(60);upd();
+   const k=bones.filter(q=>q.found).length;say(k<N?`骨を見つけた！あと${N-k}つ！`:'ぜんぶそろった！');
+   if(k===N){done=true;setTimeout(()=>{cv.classList.add('gone');st.querySelectorAll('.bone').forEach(x=>x.classList.add('fly'));setTimeout(()=>{$('digCard').classList.add('show');sfx('win');buzz([80,60,120]);confetti()},700)},500);
+    digBook[n]={r:Math.max(r,(digBook[n]||{}).r??0),t:Date.now()};store.set('digBook',digBook);renderDig();
+    setTimeout(()=>{say(`${f.f}の化石だ！図鑑に入れたよ`);$('digMsg').innerHTML+=`<div class="digbtns"><button class="send ghost" id="digAgain">もう一度ほる</button><button class="send" id="digNext">図鑑にもどる</button></div>`;$('digAgain').onclick=()=>startDig(n,snow,r);$('digNext').onclick=()=>$('dig').classList.remove('on')},1500)}}});
+ };
  cv.onmousedown=cv.ontouchstart=e=>{down=true;dig(e)};cv.onmousemove=cv.ontouchmove=dig;
  window.onmouseup=cv.ontouchend=()=>{down=false};
 }
+function confetti(){const st=$('digStage');const cols=['#e8505b','#f2c14e','#4a90d9','#6cc070','#c2185b'];for(let i=0;i<36;i++){const e=document.createElement('i');e.className='conf';e.style.left=Math.random()*100+'%';e.style.background=cols[i%5];e.style.animationDelay=(Math.random()*.3)+'s';e.style.setProperty('--r',(Math.random()*720-360)+'deg');st.appendChild(e);setTimeout(()=>e.remove(),2200)}}
 $('digClose').onclick=()=>{$('dig').classList.remove('on')};
 
 renderStops();renderFeed();
