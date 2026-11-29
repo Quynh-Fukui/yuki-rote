@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>分析：冬の福井Vlogマッピング</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#ddd}
+body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:#222}
+#stage{width:1600px;height:900px;background:#fff;position:relative;transform-origin:0 0;overflow:hidden}
+.top{position:absolute;left:0;right:0;top:0;height:64px;display:flex;align-items:center;border-bottom:4px solid #3d7f86}
+.top .tag{background:#3d7f86;color:#fff;font-weight:700;font-size:20px;padding:6px 18px;margin-left:24px}
+.top h1{position:absolute;left:0;right:0;text-align:center;font-size:30px;font-weight:800;pointer-events:none}
+.top .lab{position:absolute;right:24px;font-size:13px;color:#555;font-weight:700}
+.banner{position:absolute;left:40px;right:40px;top:82px;height:74px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-size:33px;font-weight:800;letter-spacing:.02em}
+.banner .ck{background:#2e9b4f;color:#fff;border-radius:6px;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;margin-right:12px;font-size:28px}
+.col{position:absolute;top:172px;width:744px}
+.col.l{left:40px}.col.r{left:816px}
+.ph{font-size:22px;font-weight:800;color:#2f6f75;border-left:4px solid #2f6f75;padding-left:10px;height:30px;line-height:30px}
+.panel{position:relative;margin-top:8px;height:440px;border:1px solid #ccc;overflow:hidden;background:#f2f2f2}
+.mapbox{position:absolute;left:0;top:0;height:440px;overflow:hidden}
+.tiles,.ov{position:absolute;left:0;top:0;transform-origin:0 0}
+.tiles img{position:absolute;width:256px;height:256px;filter:saturate(.6)}
+.legend{position:absolute;right:0;top:0;width:196px;height:440px;background:rgba(255,255,255,.96);border-left:1px solid #ccc;padding:10px 12px;font-size:13.5px;line-height:1.55}
+.legend h4{font-size:14px;color:#2f6f75;text-align:center;border-bottom:1px solid #ddd;padding-bottom:3px;margin-bottom:4px}
+.legend .n{display:inline-flex;width:18px;height:18px;border-radius:50%;background:#1b3f8f;color:#fff;font-size:11px;font-weight:700;align-items:center;justify-content:center;margin-right:5px;vertical-align:1px}
+.legend .ar{display:inline-block;width:38px;height:0;border-top:4px solid;vertical-align:middle;margin-right:8px;position:relative}
+.legend .ar:after{content:"";position:absolute;right:-2px;top:-8px;border-left:9px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent}
+.legend .sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid #888}
+.legend small{font-size:11.5px;color:#555}
+.find{margin-top:12px;border:2.5px solid #111;padding:10px 16px;font-size:17.5px;line-height:1.55;height:112px}
+.find li{margin-left:20px}
+.concl{margin-top:10px;display:flex;align-items:center;font-size:22px;font-weight:800;line-height:1.35}
+.concl:before{content:"";flex:none;width:0;height:0;border-left:22px solid #111;border-top:20px solid transparent;border-bottom:20px solid transparent;margin-right:14px}
+.src{position:absolute;left:40px;right:40px;bottom:8px;font-size:11px;color:#666}
+.pg{position:absolute;right:20px;bottom:8px;font-size:13px;color:#666}
+svg text{font-family:"Hiragino Sans","Noto Sans JP",sans-serif}
+</style>
+</head>
+<body>
+<div id="stage">
+ <div class="top"><span class="tag">分析</span><h1>冬の福井Vlogマッピング</h1><span class="lab">Takemoto Lab</span></div>
+ <div class="banner"><span class="ck">✓</span>冬の奥越は、電車・バスでは名所が「点」で終わり、つながっていない</div>
+
+ <div class="col l">
+  <div class="ph">移動経路マップ：冬の観光行動の「流れ」を可視化</div>
+  <div class="panel"><div class="mapbox" id="m1"></div>
+   <div class="legend">
+    <h4>観光地点</h4>
+    <div><span class="n">1</span>福井駅周辺</div>
+    <div><span class="n">2</span>永平寺</div>
+    <div><span class="n">3</span>恐竜博物館</div>
+    <div><span class="n">4</span>勝山市街</div>
+    <div><span class="n">5</span>平泉寺白山神社</div>
+    <div><span class="n">6</span>あわら温泉</div>
+    <div><span class="n">7</span>東尋坊・雄島</div>
+    <div><span class="n">8</span>越前松島水族館</div>
+    <div><span class="n">9</span>越前海岸</div>
+    <h4 style="margin-top:6px">移動手段</h4>
+    <div><span class="ar" style="border-color:#159a8c;color:#159a8c"></span>電車・バス</div>
+    <div><span class="ar" style="border-color:#1f5fd1;color:#1f5fd1"></span>車</div>
+    <small>矢印の太さ＝移動した本数</small>
+   </div></div>
+  <ul class="find">
+   <li>8本すべてが福井駅を通り、動線は「海・温泉の北の軸」と「奥越の東の軸」の2本</li>
+   <li>電車・バスの旅行者は、永平寺と勝山・恐竜博物館を一度もつないでいない（つないだのは車の2本だけ）</li>
+  </ul>
+  <div class="concl">電車・バスでは、奥越の名所は福井駅から「行って戻る」だけで、線になっていない</div>
+ </div>
+
+ <div class="col r">
+  <div class="ph">雪の差マップ：冬の条件の「ちがい」を可視化</div>
+  <div class="panel"><div class="mapbox" id="m2"></div>
+   <div class="legend">
+    <h4>Vlogで見えた雪</h4>
+    <div><span class="sw" style="background:#e3eef8"></span>雪なし・少し</div>
+    <div><span class="sw" style="background:#6fa8dc"></span>中くらい</div>
+    <div><span class="sw" style="background:#0b3d75"></span>多い</div>
+    <div><span class="sw" style="background:#d32f2f;border-color:#d32f2f"></span>大雪で引き返した</div>
+    <small>円の大きさ＝訪れたVlogの本数</small>
+    <h4 style="margin-top:8px">気象庁（11冬の日別）</h4>
+    <div style="font-size:13px">福井：<b>95%</b>の日が<br>積雪50cm未満</div>
+    <div style="font-size:13px;margin-top:4px">大野：<b style="color:#0b3d75">22%</b>の日が<br>積雪50cm以上</div>
+   </div></div>
+  <ul class="find">
+   <li>福井駅周辺・海側では、電車・バスでも困りごとはなかった（#7・#17）</li>
+   <li>引き返したのは奥越の山間部だけ（#18、積雪83cm）。情報源はChatGPTや自作のしおりで、公式の雪情報を見た人はいなかった</li>
+  </ul>
+  <div class="concl">雪の差が大きい奥越ほど、「今日はどこまで行けるか」の情報が届いていない</div>
+ </div>
+
+ <div class="src">出典：YouTubeの日本語・冬の福井Vlog 10本をGeminiで抽出し、映像・テロップで確認（読み取れなかった2本を除く8本）。同じ地域のスポットは1地点にまとめた。気象庁アメダス 日最深積雪（2015/16〜2025/26年の12〜2月）。背景：地理院タイル（淡色地図）</div>
+ <div class="pg">5</div>
+</div>
+<script>
+/* 地点（経度, 緯度） */
+const N={1:[136.2222,36.0621],2:[136.3555,36.0558],3:[136.5066,36.0823],4:[136.4921,36.0563],5:[136.5412,36.0438],
+ 6:[136.2351,36.2146],7:[136.1267,36.2378],8:[136.1467,36.2526],9:[136.0515,35.9725],X:[136.5150,35.9900]};
+/* Vlogごとの移動（同じ地域はまとめた）T=電車・バス C=車 */
+const V=[
+ {no:7,m:'T',seq:[1,2,1],snow:{2:0,1:0}},
+ {no:3,m:'T',seq:[1,6,1,7],snow:{1:0,6:0,7:0}},
+ {no:17,m:'T',seq:[1,6,7,8],snow:{1:0,6:0,7:0,8:0}},
+ {no:15,m:'T',seq:[1,4,5,4,3],snow:{4:1,5:1,3:1}},
+ {no:18,m:'C',seq:[9,6,'X',1],snow:{6:2,X:3}},
+ {no:6,m:'C',seq:[4,2,1],snow:{4:0,2:0,1:0}},
+ {no:16,m:'C',seq:[6,3,1],snow:{6:0,3:0,1:0}},
+ {no:4,m:'C',seq:[1,2,3,6,7],snow:{1:0,2:0,3:0,6:0,7:0}}];
+const COL={T:'#159a8c',C:'#1f5fd1'};
+const Z=11,B={w:135.99,e:136.60,s:35.93,n:36.29};
+function px(lon,lat){const W=256*2**Z;const x=(lon+180)/360*W;const r=lat*Math.PI/180;const y=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*W;return [x,y]}
+const [x0,y0]=px(B.w,B.n),[x1,y1]=px(B.e,B.s);const WW=x1-x0,HH=y1-y0;
+const PW=548,PH=440,S=Math.min(PW/WW,PH/HH);
+const P=k=>{const[x,y]=px(...N[k]);return [x-x0,y-y0]};
+function base(el){
+ el.style.width=PW+'px';
+ const t=document.createElement('div');t.className='tiles';t.style.transform=`scale(${S})`;
+ for(let tx=Math.floor(x0/256);tx<=Math.floor(x1/256);tx++)for(let ty=Math.floor(y0/256);ty<=Math.floor(y1/256);ty++){
+  const i=new Image();i.src=`https://cyberjapandata.gsi.go.jp/xyz/pale/${Z}/${tx}/${ty}.png`;i.style.left=(tx*256-x0)+'px';i.style.top=(ty*256-y0)+'px';t.appendChild(i)}
+ el.appendChild(t);
+ const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('class','ov');s.setAttribute('width',WW);s.setAttribute('height',HH);s.style.transform=`scale(${S})`;
+ el.appendChild(s);return s;
+}
+const svgNS='http://www.w3.org/2000/svg';
+function E(tag,a,p){const e=document.createElementNS(svgNS,tag);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e}
+/* ---------- 左：移動経路マップ ---------- */
+(function(){
+ const s=base(document.getElementById('m1'));
+ const defs=E('defs',{},s);
+ for(const m of ['T','C']){const mk=E('marker',{id:'a'+m,viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:4.2,markerHeight:4.2,orient:'auto-start-reverse'},defs);E('path',{d:'M0,0 L10,5 L0,10 z',fill:COL[m]},mk)}
+ const cnt={};V.forEach(v=>{for(let i=0;i<v.seq.length-1;i++){const a=v.seq[i],b=v.seq[i+1];const k=a+'>'+b+'>'+v.m;cnt[k]=(cnt[k]||0)+1}});
+ const keys=Object.keys(cnt);
+ keys.forEach(k=>{const[a,b,m]=k.split('>');const [ax,ay]=P(a),[bx,by]=P(b);
+  const dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy);const nx=-dy/L,ny=dx/L;
+  const off=(m==='T'?1:-1)*(L*0.10+10);  /* 手段・向きで少しずらす */
+  const cx=(ax+bx)/2+nx*off,cy=(ay+by)/2+ny*off;
+  const sh=15;const sx=ax+dx/L*sh,sy=ay+dy/L*sh,ex=bx-dx/L*(sh+4),ey=by-dy/L*(sh+4);
+  E('path',{d:`M${sx},${sy} Q${cx},${cy} ${ex},${ey}`,fill:'none',stroke:COL[m],'stroke-width':3.2+cnt[k]*3.2,'stroke-opacity':.9,'stroke-linecap':'round','marker-end':`url(#a${m})`},s)});
+ /* 引き返し地点 */
+ const [qx,qy]=P('X');E('text',{x:qx,y:qy+8,'text-anchor':'middle','font-size':30,'font-weight':800,fill:'#d32f2f'},s).textContent='×';
+ E('text',{x:qx+18,y:qy+30,'font-size':16,'font-weight':700,fill:'#d32f2f',stroke:'#fff','stroke-width':4,'paint-order':'stroke'},s).textContent='#18 大雪で引き返す';
+ for(const k of [1,2,3,4,5,6,7,8,9]){const[x,y]=P(k);E('circle',{cx:x,cy:y,r:14,fill:'#1b3f8f',stroke:'#fff','stroke-width':3},s);
+  E('text',{x,y:y+6,'text-anchor':'middle','font-size':17,'font-weight':700,fill:'#fff'},s).textContent=k}
+})();
+/* ---------- 右：雪の差マップ ---------- */
+(function(){
+ const s=base(document.getElementById('m2'));
+ const SC=['#e3eef8','#e3eef8','#6fa8dc','#0b3d75'];
+ const visits={},mx={};V.forEach(v=>{new Set(v.seq).forEach(k=>{visits[k]=(visits[k]||0)+1});for(const k in v.snow){mx[k]=Math.max(mx[k]??0,v.snow[k])}});
+ const NAME={1:'福井駅周辺',2:'永平寺',3:'恐竜博物館',4:'勝山市街',5:'平泉寺',6:'あわら温泉',7:'東尋坊',8:'水族館',9:'越前海岸'};
+ /* 地域の帯：海・温泉側／奥越 */
+ const area=(ks,label,lx,ly)=>{const pts=ks.map(P);const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const pad=48;
+  E('rect',{x:Math.min(...xs)-pad,y:Math.min(...ys)-pad,width:Math.max(...xs)-Math.min(...xs)+pad*2,height:Math.max(...ys)-Math.min(...ys)+pad*2,rx:40,fill:'none',stroke:'#555','stroke-width':2.5,'stroke-dasharray':'8 6'},s);
+  E('text',{x:lx,y:ly,'font-size':19,'font-weight':800,fill:'#333',stroke:'#fff','stroke-width':5,'paint-order':'stroke'},s).textContent=label};
+ area([6,7,8],'海・温泉側：困りごとなし',P(7)[0]-40,P(8)[1]-60);
+ area([3,4,5,'X'],'奥越：引き返しが起きた',P(3)[0]-170,P(3)[1]-62);
+ const order=Object.keys(visits).filter(k=>k!=='X').sort((a,b)=>visits[b]-visits[a]);
+ order.forEach(k=>{const[x,y]=P(k);const r=9+visits[k]*4.5;const c=SC[mx[k]??0];
+  E('circle',{cx:x,cy:y,r,fill:c,stroke:'#335','stroke-width':1.5,'fill-opacity':.95},s);
+  const dark=(mx[k]??0)>=2;
+  E('text',{x,y:y+5,'text-anchor':'middle','font-size':14,'font-weight':700,fill:dark?'#fff':'#123'},s).textContent=visits[k]+'本';
+  const lx=(k==='3'||k==='5')?x+r+4:x, anchor=(k==='3'||k==='5')?'start':'middle', ly=(k==='3'||k==='5')?y+5:(k==='4'?y+r+18:y-r-6);
+  E('text',{x:lx,y:ly,'text-anchor':anchor,'font-size':15,'font-weight':700,fill:'#222',stroke:'#fff','stroke-width':4,'paint-order':'stroke'},s).textContent=NAME[k]});
+ const[qx,qy]=P('X');E('circle',{cx:qx,cy:qy,r:15,fill:'#d32f2f',stroke:'#fff','stroke-width':3},s);
+ E('text',{x:qx,y:qy+6,'text-anchor':'middle','font-size':18,'font-weight':800,fill:'#fff'},s).textContent='×';
+ E('text',{x:qx+20,y:qy+32,'font-size':15,'font-weight':700,fill:'#d32f2f',stroke:'#fff','stroke-width':4,'paint-order':'stroke'},s).textContent='積雪83cm（#18）';
+})();
+/* 画面に合わせて縮小表示 */
+function fit(){const k=Math.min(innerWidth/1600,innerHeight/900,1);const st=document.getElementById('stage');st.style.transform=`scale(${k})`;document.body.style.height=900*k+'px'}
+addEventListener('resize',fit);fit();
+</script>
+</body>
+</html>
