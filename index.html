@@ -937,7 +937,7 @@ let digBook=store.get('digBook',{});
 function digSpots(){const r=planRes.find(x=>x.id===planSel)||planRes[0];if(!r)return [];return [{n:'福井駅',snow:(weather[0]||{}).snow||0},...r.visit.map(v=>({n:v.n,snow:v.snow||0}))].filter(x=>FOSSIL[x.n])}
 function renderDig(){
  const el=$('digBook');if(!el)return;const sp=digSpots();if(!sp.length)return;
- const cc=$('digCourses');if(cc){cc.innerHTML=planRes.map(r=>`<button data-id="${r.id}" class="${r.id===planSel?'on':''}">${esc(r.name)}</button>`).join('');cc.querySelectorAll('button').forEach(b=>b.onclick=()=>{planSel=b.dataset.id;drawCourse(false);renderDig()})}
+ const cc=$('digCourses');if(cc){cc.innerHTML=planRes.map(r=>`<button data-id="${r.id}" class="${r.id===planSel?'on':''}">${esc(r.name.replace('コース',''))}</button>`).join('');cc.querySelectorAll('button').forEach(b=>b.onclick=()=>{planSel=b.dataset.id;drawCourse(false);renderDig()})}
  const got=sp.filter(s=>digBook[s.n]).length;
  el.innerHTML=`<h2>⛏ 雪の下の化石をさがせ</h2><p class="lead">コースの場所に着いたら、雪をほって化石カードを見つけよう。今日の雪が多いほど、レアなカードが出ます。</p>
   <div class="dprog"><span style="width:${got/sp.length*100}%"></span></div><p class="dcount">${got} / ${sp.length} こ${got===sp.length?'　🎉 コンプリート！':''}</p>
