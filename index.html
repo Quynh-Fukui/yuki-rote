@@ -65,7 +65,8 @@ header .t{font-size:12px;color:var(--sub)}
 /* ルート */
 .leg{padding:14px 16px;border-bottom:1px solid var(--line)}
 .plan{padding:14px 16px;border-bottom:1px solid var(--line)}
-.plan h2{font-size:16px}.plan .lead{font-size:12px;color:var(--sub);margin-top:2px}
+.plan h2{font-size:16px}
+.plan .demo{font-size:12px;margin-top:6px}.plan .demo a{color:inherit;text-decoration:underline}.plan .demo.on{background:var(--stop);color:#fff;padding:6px 10px;border-radius:8px}.plan .lead{font-size:12px;color:var(--sub);margin-top:2px}
 .plan .seg{display:flex;gap:6px;margin:10px 0}
 .plan .seg button{flex:1;border:1px solid var(--line);border-radius:16px;padding:6px 0;font-size:13px}
 .plan .seg button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -193,6 +194,7 @@ textarea{height:80px;resize:none}
  <div class="plan" id="plan">
   <h2>今日のおすすめコース</h2>
   <p class="lead">いまの雪をもとに、電車・バスで「安全に、いちばん多く」回れるコースを選びます。コースは冬のVlogでよく使われていたルートがもとです。</p>
+  <p class="demo" id="demoBar"></p>
   <div class="seg" id="planLen"><button data-h="4">半日（4時間）</button><button data-h="8" class="on">1日（8時間）</button></div>
   <div id="planOut"><p class="lead">気象庁のデータを読みこみ中…</p></div>
  </div>
@@ -287,6 +289,7 @@ const SAMPLE=[
  {p:'永平寺',s:'雪がきれい',x:'朝はとても静かで空気がきれい。',n:'ゆき',m:40},
  {p:'恐竜博物館',s:'ふつう',x:'勝山駅からのバスは時間どおりでした。',n:'',m:70}];
 const JMA='https://www.jma.go.jp/bosai/amedas/data/';
+const DEMO=new URLSearchParams(location.search).get('demo')==='snow';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const v=x=>Array.isArray(x)&&x[1]===0?x[0]:null;
@@ -310,6 +313,12 @@ async function loadWeather(){
  const map=await (await fetch(JMA+'map/'+lt.replace(/[-T:]/g,'').slice(0,12)+'00.json',{cache:'no-store'})).json();
  obsTime=new Date(lt);
  amap=map;
+ if(DEMO){/* デモ：大雪の日（架空の値）。奥越に大雪、福井市は雪が降っている */
+  const set=(k,o)=>{amap[k]=Object.assign({},amap[k]||{},o)};
+  set('57121',{snow:[55,0],temp:[-1.5,0],precipitation1h:[2,0]});
+  set('57082',{temp:[-1.2,0],precipitation1h:[2,0]});
+  set('57066',{snow:[15,0],temp:[0.4,0],precipitation1h:[1,0]});
+ }
  weather=STOPS.map(s=>({...s,...condAt(COORD[s.name],s.kind,s.st,s.snowSt),route:true}));
  spotsW=SPOTS.map(s=>({...s,...condAt(s.c,s.kind)}));
  const hm=d=>d.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
@@ -447,6 +456,9 @@ const COURSES=[
    {n:'越前和紙の里',kind:'in',stay:60,mv:40,how:'電車＋バス'}],
   back:{'一乗谷朝倉氏遺跡':25,'一乗谷朝倉氏遺跡博物館':25,'めがねミュージアム':30,'越前和紙の里':50}}];
 let planH=8,planRes=[],planSel=null;
+document.addEventListener('DOMContentLoaded',()=>{const d=document.getElementById('demoBar');if(!d)return;
+ if(DEMO){d.className='demo on';d.innerHTML='デモ表示：大雪の日（雪の値は架空です）　<a href="./">いまの天気に戻す</a>'}
+ else d.innerHTML='<a href="?demo=snow">デモ：大雪の日のコースを見る</a>'});
 function snowFactor(c){return c.snow>=50?1.6:(c.snow>=10||c.falling)?1.3:1}
 function buildCourse(co){
  const budget=planH*60;let t=0,visit=[],skipped=[],risk=0,prev=null;
