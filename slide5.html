@@ -195,7 +195,8 @@ function E(tag,a,p){const e=document.createElementNS(svgNS,tag);for(const k in a
  });
 })();
 /* 画面に合わせて縮小表示 */
-function fit(){const k=Math.min(innerWidth/1600,innerHeight/900,1);const st=document.getElementById('stage');st.style.transform=`scale(${k})`;document.body.style.height=900*k+'px'}
+const ONLY=new URLSearchParams(location.search).get('only');
+function fit(){if(ONLY){const st=document.getElementById('stage');st.style.transform=ONLY==='left'?'translate(-40px,-210px)':'translate(-816px,-210px)';document.body.style.overflow='hidden';return}const k=Math.min(innerWidth/1600,innerHeight/900,1);const st=document.getElementById('stage');st.style.transform=`scale(${k})`;document.body.style.height=900*k+'px'}
 addEventListener('resize',fit);fit();
 </script>
 </body>
