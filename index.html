@@ -190,6 +190,24 @@ textarea{height:80px;resize:none}
 #movie .mvc{display:flex;gap:6px;margin:4px 0}#movie .mvc button{flex:1;border:1px solid var(--line);border-radius:16px;padding:6px 2px;font-size:12px}#movie .mvc button.on{background:var(--fg);color:var(--bg)}
 #movie .ok{font-weight:700;color:var(--go)}
 #movie a.send{display:block;text-align:center;text-decoration:none}
+.digbook{margin:14px 16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(#eef5fc,transparent)}
+@media (prefers-color-scheme:dark){.digbook{background:linear-gradient(#14202d,transparent)}}
+.digbook h2{font-size:17px;margin-bottom:4px}
+.dprog{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:8px}.dprog span{display:block;height:100%;background:#1E5AA0}
+.dcount{font-size:12px;color:var(--sub);margin:4px 0 8px}
+.dgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.dcard{border:2px dashed var(--rc);border-radius:12px;padding:10px 6px;text-align:center;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:2px}
+.dcard.got{border-style:solid;background:color-mix(in srgb,var(--rc) 12%,var(--bg))}
+.dcard .dic{font-size:26px}.dcard b{font-size:14px}.dcard small{font-size:11px;color:var(--sub)}
+#dig{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;padding:calc(10px + env(safe-area-inset-top)) 16px 24px;overflow:auto}
+#dig.on{display:block}
+#dig .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#digStage{position:relative;width:min(88vw,360px);aspect-ratio:1;margin:8px auto;border-radius:18px;overflow:hidden}
+#digStage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;transition:opacity .8s}
+#digStage canvas.gone{opacity:0;pointer-events:none}
+.treasure{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px;text-align:center;background:radial-gradient(circle,#fff8e1,#f3e2b8);border:6px solid var(--rc);border-radius:18px;color:#3b2a14}
+.tr-r{font-weight:800;color:var(--rc);font-size:15px}.tr-ic{font-size:64px}.tr-n{font-size:24px;font-weight:900}.tr-d{font-size:13px}.tr-t{font-size:12px;margin-top:8px;background:rgba(255,255,255,.7);padding:6px 10px;border-radius:10px}
+#digMsg{text-align:center;font-size:14px;min-height:40px}
 </style>
 </head>
 <body>
@@ -215,6 +233,7 @@ textarea{height:80px;resize:none}
   <p class="demo" id="demoBar"></p>
   <div class="seg" id="planLen"><button data-h="4">半日（4時間）</button><button data-h="8" class="on">1日（8時間）</button></div>
   <div id="planOut"><p class="lead">気象庁のデータを読みこみ中…</p></div>
+  <div class="digbook" id="digBook"></div>
   <button class="mvbtn" id="openMovie">🎬 このコースを「雪の日ムービー」にする<small>写真と今日の雪の量で、SNS用の縦長動画をつくります</small></button>
  </div>
  <div class="rs">
@@ -263,6 +282,12 @@ textarea{height:80px;resize:none}
  <button class="send" id="send" disabled>投稿する</button>
 </div></div>
 <div class="toast" id="toast"></div>
+<div id="dig">
+ <div class="top"><button id="digClose">閉じる</button><b id="digTitle">雪をほる</b><span style="width:40px"></span></div>
+ <div id="digStage"></div>
+ <p id="digMsg"></p>
+ <p class="note">化石カードは、この端末の中に保存されます。カードの恐竜は、福井県で見つかった恐竜です。</p>
+</div>
 <div id="movie">
  <div class="top"><button id="mvClose">閉じる</button><b>雪の日ムービー</b><span style="width:40px"></span></div>
  <div class="seg mvc" id="mvCourses"></div>
@@ -533,8 +558,8 @@ function renderPlan(){
   <li><span class="tm">${hm(r.total)}</span>福井駅 到着</li></ol>
   ${r.skipped.length?`<p class="why">${r.skipped.map(x=>x.n+'：'+x.why).join('<br>')}</p>`:''}
  </div>`).join('')+'<p class="lead" style="margin-top:8px">時間は目安です。乗る前に下の「ルートを調べる」やバス・鉄道の運行情報で時刻を確認してください。</p>';
- $('planOut').querySelectorAll('.course').forEach(el=>el.onclick=()=>{planSel=el.dataset.id;drawCourse(true)});
- drawCourse(false);
+ $('planOut').querySelectorAll('.course').forEach(el=>el.onclick=()=>{planSel=el.dataset.id;drawCourse(true);renderDig()});
+ drawCourse(false);renderDig();
 }
 function drawCourse(fly){
  if(!map||!planRes.length)return;try{map.getStyle()}catch(e){return}
@@ -760,7 +785,7 @@ function openMovie(){
  if(!planRes.length){toastMsg('気象庁のデータを読みこみ中です');return}
  MV.course=mvCourse();const c=MV.course;
  $('mvCourses').innerHTML=planRes.map(r=>`<button data-id="${r.id}" class="${r.id===planSel?'on':''}">${esc(r.name)}</button>`).join('');
- $('mvCourses').querySelectorAll('button').forEach(b=>b.onclick=()=>{planSel=b.dataset.id;drawCourse(false);openMovie()});
+ $('mvCourses').querySelectorAll('button').forEach(b=>b.onclick=()=>{planSel=b.dataset.id;drawCourse(false);renderDig();openMovie()});
  $('mvList').innerHTML=c.visit.map((v,i)=>`<label class="mvslot"><input type="file" accept="image/*" data-i="${i}" hidden><span class="th" id="mvth${i}">${MV.photos[v.n]?`<img src="${MV.photos[v.n].src}">`:'📷'}</span><span><b>${'①②③④⑤'[i]} ${esc(v.n)}</b><small>積雪 ${v.snow}cm・${v.arr}着　${MV.photos[v.n]?'写真あり':'写真なし→サンプル画像'}</small></span></label>`).join('');
  $('mvList').querySelectorAll('input').forEach(inp=>inp.onchange=e=>{const f=e.target.files[0];if(!f)return;const v=c.visit[+inp.dataset.i];const img=new Image();img.onload=()=>{MV.photos[v.n]=img;openMovie()};img.src=URL.createObjectURL(f)});
  $('mvOut').innerHTML='';$('movie').classList.add('on');
@@ -883,6 +908,69 @@ function mvDone(blob,ext,total){const url=URL.createObjectURL(blob);const fn='yu
  if(canShare)$('mvShare').onclick=()=>navigator.share({files:[file],text:'#雪の日ルート #福井'}).catch(()=>{});
  $('mvRec').disabled=false;mvPlay(false)}
 $('openMovie').onclick=openMovie;$('mvClose').onclick=closeMovie;$('mvRec').onclick=mvEncode;
+
+/* ===== 雪の下の化石をさがせ（デモ） =====
+ コースの場所に着いたら、画面の雪をゆびでほって、化石カードを見つける。
+ その日の積雪が多いほど雪が厚く、レアなカードになる。 */
+const FOSSIL={
+ '福井駅':{f:'フクイラプトル',d:'福井で見つかった肉食恐竜',t:'駅前の恐竜広場では、動いて鳴く恐竜が迎えてくれる'},
+ '永平寺':{f:'フクイサウルス',d:'福井で見つかった草食恐竜',t:'永平寺は1244年に道元がひらいた禅の修行の寺'},
+ '恐竜博物館':{f:'フクイティタン',d:'福井で見つかった大型の竜脚類',t:'勝山市は、日本で見つかる恐竜化石の大産地'},
+ '平泉寺白山神社':{f:'コシサウルス',d:'勝山で見つかった草食恐竜',t:'平泉寺は苔の名所。冬は苔が雪の下でねむる'},
+ '一乗谷朝倉氏遺跡':{f:'フクイベナートル',d:'羽毛があったと考えられる小型恐竜',t:'戦国大名・朝倉氏の城下町のあと'},
+ '一乗谷朝倉氏遺跡博物館':{f:'フクイベナートル',d:'羽毛があったと考えられる小型恐竜',t:'戦国時代の町のようすを、屋内で見られる'},
+ '丸岡城':{f:'アンモナイト',d:'うずまきの貝の化石',t:'丸岡城の天守は、江戸時代から残る「現存天守」のひとつ'},
+ '東尋坊':{f:'三葉虫',d:'大昔の海の生きもの',t:'東尋坊の岩の柱は「柱状節理」という'},
+ '越前松島水族館':{f:'サメの歯',d:'大昔のサメの歯の化石',t:'冬の日本海を見ながら、館内であたたかく過ごせる'},
+ 'あわら温泉':{f:'木の葉の化石',d:'大昔の森の葉っぱ',t:'雪見の露天風呂が楽しめる温泉街'},
+ 'めがねミュージアム':{f:'恐竜の足あと',d:'歩いたあとが石に残ったもの',t:'鯖江は、日本のめがねフレームの大産地'},
+ '越前和紙の里':{f:'貝の化石',d:'大昔の海の貝',t:'越前和紙は1500年の歴史があるといわれる'}};
+const RARE=[{k:'ふつう',c:'#8aa4bf',need:.42,brush:34},{k:'レア',c:'#d4a017',need:.55,brush:28},{k:'激レア',c:'#c2185b',need:.65,brush:22}];
+const rareOf=snow=>snow>=50?2:snow>=10?1:0;
+let digBook=store.get('digBook',{});
+function digSpots(){const r=planRes.find(x=>x.id===planSel)||planRes[0];if(!r)return [];return [{n:'福井駅',snow:(weather[0]||{}).snow||0},...r.visit.map(v=>({n:v.n,snow:v.snow||0}))].filter(x=>FOSSIL[x.n])}
+function renderDig(){
+ const el=$('digBook');if(!el)return;const sp=digSpots();if(!sp.length){el.innerHTML='';return}
+ const got=sp.filter(s=>digBook[s.n]).length;
+ el.innerHTML=`<h2>⛏ 雪の下の化石をさがせ</h2><p class="lead">コースの場所に着いたら、雪をほって化石カードを見つけよう。今日の雪が多いほど、レアなカードが出ます。</p>
+  <div class="dprog"><span style="width:${got/sp.length*100}%"></span></div><p class="dcount">${got} / ${sp.length} こ${got===sp.length?'　🎉 コンプリート！':''}</p>
+  <div class="dgrid">${sp.map(s=>{const b=digBook[s.n];const rr=RARE[rareOf(s.snow)];return `<button class="dcard ${b?'got':''}" data-n="${esc(s.n)}" data-snow="${s.snow}" style="--rc:${b?RARE[b.r].c:rr.c}">
+   ${b?`<span class="dic">🦴</span><b>${esc(FOSSIL[s.n].f)}</b><small>${RARE[b.r].k}・${esc(s.n)}</small>`:`<span class="dic">❄</span><b>${esc(s.n)}</b><small>積雪${s.snow}cm・${rr.k}</small>`}</button>`}).join('')}</div>
+  ${DEMO?'<p class="note">デモでは、場所に行かなくても「着いたことにする」でほれます。</p>':''}`;
+ el.querySelectorAll('.dcard').forEach(b=>b.onclick=()=>openDig(b.dataset.n,+b.dataset.snow));
+}
+function near(c,km){return new Promise(res=>{if(!navigator.geolocation)return res(false);navigator.geolocation.getCurrentPosition(p=>{const dx=(p.coords.longitude-c[0])*91,dy=(p.coords.latitude-c[1])*111;res(Math.hypot(dx,dy)<=km)},()=>res(false),{timeout:8000,maximumAge:60000})})}
+async function openDig(n,snow){
+ const f=FOSSIL[n];const r=rareOf(snow);const R=RARE[r];const have=digBook[n];
+ $('dig').classList.add('on');$('digTitle').textContent=n;
+ $('digStage').innerHTML=`<div class="treasure" style="--rc:${R.c}"><div class="tr-r">${R.k}</div><div class="tr-ic">🦴</div><div class="tr-n">${esc(f.f)}</div><div class="tr-d">${esc(f.d)}</div><div class="tr-t">📍${esc(n)}：${esc(f.t)}</div></div><canvas id="digCv" width="600" height="600"></canvas>`;
+ $('digMsg').innerHTML=have?'このカードはもう見つけています。もう一度ほってみよう。':`積雪 <b>${snow}cm</b>　→　雪の厚さ：<b style="color:${R.c}">${R.k}</b>`;
+ const ok=have||DEMO||await near(PC[n]||COORD[n],0.6);
+ if(!ok){$('digMsg').innerHTML=`${esc(n)}に着いたら、ほれるようになります（いまの場所から遠いようです）。<br><button class="send ghost" id="digForce">デモとして着いたことにする</button>`;$('digForce').onclick=()=>startDig(n,snow,r);drawSnowLayer(snow,false);return}
+ startDig(n,snow,r);
+}
+function drawSnowLayer(snow,active){
+ const cv=$('digCv');const g=cv.getContext('2d');g.globalCompositeOperation='source-over';
+ g.fillStyle='#f4f8fc';g.fillRect(0,0,600,600);
+ const layers=1+rareOf(snow);
+ for(let i=0;i<1400*layers;i++){const x=Math.random()*600,y=Math.random()*600,rr=Math.random()*3+1;g.fillStyle=Math.random()<.5?'rgba(190,214,236,.55)':'rgba(255,255,255,.9)';g.beginPath();g.arc(x,y,rr,0,7);g.fill()}
+ g.fillStyle='rgba(120,160,200,.18)';for(let i=0;i<layers*3;i++){g.beginPath();g.ellipse(Math.random()*600,Math.random()*600,140,40,Math.random(),0,7);g.fill()}
+ g.fillStyle='#5b84b1';g.font='700 30px sans-serif';g.textAlign='center';g.fillText(active?'ゆびで雪をほろう ⛏':'🔒',300,300);
+}
+function startDig(n,snow,r){
+ const R=RARE[r];const cv=$('digCv');const g=cv.getContext('2d');drawSnowLayer(snow,true);
+ $('digMsg').innerHTML=`積雪 <b>${snow}cm</b> → 雪の厚さ：<b style="color:${R.c}">${R.k}</b>　<span id="digPct">0%</span>`;
+ let down=false,done=false,strokes=0;
+ const pos=e=>{const b=cv.getBoundingClientRect();const p=e.touches?e.touches[0]:e;return [(p.clientX-b.left)*600/b.width,(p.clientY-b.top)*600/b.height]};
+ const dig=e=>{if(!down||done)return;e.preventDefault();const [x,y]=pos(e);g.globalCompositeOperation='destination-out';g.beginPath();g.arc(x,y,R.brush,0,7);g.fill();
+  if(++strokes%6===0){const d=g.getImageData(0,0,600,600).data;let clear=0;for(let i=3;i<d.length;i+=64)if(d[i]<40)clear++;const pct=clear/(d.length/64);
+   const el=$('digPct');if(el)el.textContent=Math.min(100,Math.round(pct/R.need*100))+'%';
+   if(pct>=R.need){done=true;cv.classList.add('gone');digBook[n]={r:Math.max(r,(digBook[n]||{}).r??0),t:Date.now()};store.set('digBook',digBook);
+    $('digMsg').innerHTML=`🎉 <b>${esc(FOSSIL[n].f)}</b> を見つけた！（${R.k}）`;renderDig()}}};
+ cv.onmousedown=cv.ontouchstart=e=>{down=true;dig(e)};cv.onmousemove=cv.ontouchmove=dig;
+ window.onmouseup=cv.ontouchend=()=>{down=false};
+}
+$('digClose').onclick=()=>{$('dig').classList.remove('on')};
 
 renderStops();renderFeed();
 loadWeather().catch(()=>{$('time').textContent='気象庁のデータを読みこめませんでした。時間をおいてもう一度開いてください。'});
