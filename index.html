@@ -318,7 +318,7 @@ const SAMPLE=[
  {p:'永平寺',s:'雪がきれい',x:'朝はとても静かで空気がきれい。',n:'ゆき',m:40},
  {p:'恐竜博物館',s:'ふつう',x:'勝山駅からのバスは時間どおりでした。',n:'',m:70}];
 const JMA='https://www.jma.go.jp/bosai/amedas/data/';
-const DEMO=new URLSearchParams(location.search).get('demo')==='snow';
+const DEMOV=new URLSearchParams(location.search).get('demo');const DEMO=DEMOV==='snow'||DEMOV==='light';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const v=x=>Array.isArray(x)&&x[1]===0?x[0]:null;
@@ -344,9 +344,15 @@ async function loadWeather(){
  amap=map;
  if(DEMO){/* デモ：大雪の日（架空の値）。奥越に大雪、福井市は雪が降っている */
   const set=(k,o)=>{amap[k]=Object.assign({},amap[k]||{},o)};
+  if(DEMOV==='light'){/* ほどよい雪の日：どこも回れるが注意 */
+   set('57121',{snow:[25,0],temp:[-0.8,0],precipitation1h:[1,0]});
+   set('57082',{temp:[-0.6,0],precipitation1h:[1,0]});
+   set('57066',{snow:[8,0],temp:[0.8,0],precipitation1h:[0.5,0]});
+  }else{
   set('57121',{snow:[55,0],temp:[-1.5,0],precipitation1h:[2,0]});
   set('57082',{temp:[-1.2,0],precipitation1h:[2,0]});
   set('57066',{snow:[15,0],temp:[0.4,0],precipitation1h:[1,0]});
+  }
  }
  weather=STOPS.map(s=>({...s,...condAt(COORD[s.name],s.kind,s.st,s.snowSt),route:true}));
  spotsW=SPOTS.map(s=>({...s,...condAt(s.c,s.kind)}));
@@ -489,8 +495,8 @@ const COURSES=[
   back:{'一乗谷朝倉氏遺跡':25,'一乗谷朝倉氏遺跡博物館':25,'めがねミュージアム':30,'越前和紙の里':50}}];
 let planH=8,planRes=[],planSel=null;
 document.addEventListener('DOMContentLoaded',()=>{const d=document.getElementById('demoBar');if(!d)return;
- if(DEMO){d.className='demo on';d.innerHTML='デモ表示：大雪の日（雪の値は架空です）　<a href="./">いまの天気に戻す</a>'}
- else d.innerHTML='<a href="?demo=snow">デモ：大雪の日のコースを見る</a>'});
+ if(DEMO){d.className='demo on';d.innerHTML=`デモ表示：${DEMOV==='light'?'ほどよい雪の日':'大雪の日'}（雪の値は架空です）　<a href="./">いまの天気に戻す</a>　<a href="?demo=${DEMOV==='light'?'snow':'light'}">${DEMOV==='light'?'大雪の日':'ほどよい雪の日'}を見る</a>`}
+ else d.innerHTML='<a href="?demo=light">デモ：ほどよい雪の日</a>　<a href="?demo=snow">デモ：大雪の日</a>'});
 function condFor(name,kind){const s=STOPS.find(x=>x.name===name);return s?condAt(COORD[name],kind,s.st,s.snowSt):condAt(PC[name],kind)}
 function snowFactor(c){return c.snow>=50?1.6:(c.snow>=10||c.falling)?1.3:1}
 function buildCourse(co){
