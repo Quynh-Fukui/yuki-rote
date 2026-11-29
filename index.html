@@ -190,7 +190,8 @@ textarea{height:80px;resize:none}
 #movie .mvc{display:flex;gap:6px;margin:4px 0}#movie .mvc button{flex:1;border:1px solid var(--line);border-radius:16px;padding:6px 2px;font-size:12px}#movie .mvc button.on{background:var(--fg);color:var(--bg)}
 #movie .ok{font-weight:700;color:var(--go)}
 #movie a.send{display:block;text-align:center;text-decoration:none}
-.digbook{margin:14px 16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(#eef5fc,transparent)}
+.digc{margin:12px 16px 0;display:flex;gap:6px}.digc button{flex:1;border:1px solid var(--line);border-radius:16px;padding:6px 2px;font-size:12px}.digc button.on{background:var(--fg);color:var(--bg)}
+.digbook{margin:10px 16px 14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(#eef5fc,transparent)}
 @media (prefers-color-scheme:dark){.digbook{background:linear-gradient(#14202d,transparent)}}
 .digbook h2{font-size:17px;margin-bottom:4px}
 .dprog{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:8px}.dprog span{display:block;height:100%;background:#1E5AA0}
@@ -214,7 +215,7 @@ textarea{height:80px;resize:none}
 <header>
  <h1>雪の日ルート</h1>
  <div class="t">福井駅 → 永平寺 → 恐竜博物館</div>
- <div class="tabs"><button class="on" data-v="feed">いまの声</button><button data-v="route">ルート</button></div>
+ <div class="tabs"><button class="on" data-v="feed">いまの声</button><button data-v="route">ルート</button><button data-v="dig">化石さがし</button></div>
 </header>
 
 <section id="vfeed">
@@ -233,7 +234,6 @@ textarea{height:80px;resize:none}
   <p class="demo" id="demoBar"></p>
   <div class="seg" id="planLen"><button data-h="4">半日（4時間）</button><button data-h="8" class="on">1日（8時間）</button></div>
   <div id="planOut"><p class="lead">気象庁のデータを読みこみ中…</p></div>
-  <div class="digbook" id="digBook"></div>
   <button class="mvbtn" id="openMovie">🎬 このコースを「雪の日ムービー」にする<small>写真と今日の雪の量で、SNS用の縦長動画をつくります</small></button>
  </div>
  <div class="rs">
@@ -259,10 +259,16 @@ textarea{height:80px;resize:none}
  <p class="note">雪と気温は気象庁アメダスの観測値です。気象庁は10分ごとに発表し、10〜20分ほど遅れて出ます。永平寺・恐竜博物館は近くの観測所（気温：勝山、積雪：大野）の値です。</p>
 </section>
 
+<section id="vdig" hidden>
+ <div class="seg mvc digc" id="digCourses"></div>
+ <div class="digbook" id="digBook"><p class="lead">気象庁のデータを読みこみ中…</p></div>
+</section>
+
 <nav><div>
  <button class="on" data-v="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>いまの声</button>
  <button class="plus" id="openPost"><span>＋</span>投稿</button>
  <button data-v="route"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v4a4 4 0 0 0 4 4h4a4 4 0 0 1 4 4"/></svg>ルート</button>
+ <button data-v="dig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4l6 6"/><path d="M17 7l-9 9"/><path d="M5 13l6 6-3 2-5-5z"/></svg>化石さがし</button>
 </div></nav>
 
 <div class="sheet" id="sheet"><div class="panel">
@@ -643,7 +649,7 @@ function renderFeed(){
 /* 画面の切りかえ */
 function show(vname){
  if(vname==='route'){setTimeout(()=>{initMap();if(map)map.resize()},50)}
- $('vfeed').hidden=vname!=='feed';$('vroute').hidden=vname!=='route';
+ $('vfeed').hidden=vname!=='feed';$('vroute').hidden=vname!=='route';$('vdig').hidden=vname!=='dig';if(vname==='dig')renderDig();
  document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===vname));
  window.scrollTo(0,0);
 }
@@ -930,7 +936,8 @@ const rareOf=snow=>snow>=50?2:snow>=10?1:0;
 let digBook=store.get('digBook',{});
 function digSpots(){const r=planRes.find(x=>x.id===planSel)||planRes[0];if(!r)return [];return [{n:'福井駅',snow:(weather[0]||{}).snow||0},...r.visit.map(v=>({n:v.n,snow:v.snow||0}))].filter(x=>FOSSIL[x.n])}
 function renderDig(){
- const el=$('digBook');if(!el)return;const sp=digSpots();if(!sp.length){el.innerHTML='';return}
+ const el=$('digBook');if(!el)return;const sp=digSpots();if(!sp.length)return;
+ const cc=$('digCourses');if(cc){cc.innerHTML=planRes.map(r=>`<button data-id="${r.id}" class="${r.id===planSel?'on':''}">${esc(r.name)}</button>`).join('');cc.querySelectorAll('button').forEach(b=>b.onclick=()=>{planSel=b.dataset.id;drawCourse(false);renderDig()})}
  const got=sp.filter(s=>digBook[s.n]).length;
  el.innerHTML=`<h2>⛏ 雪の下の化石をさがせ</h2><p class="lead">コースの場所に着いたら、雪をほって化石カードを見つけよう。今日の雪が多いほど、レアなカードが出ます。</p>
   <div class="dprog"><span style="width:${got/sp.length*100}%"></span></div><p class="dcount">${got} / ${sp.length} こ${got===sp.length?'　🎉 コンプリート！':''}</p>
