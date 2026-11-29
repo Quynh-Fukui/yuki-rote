@@ -187,6 +187,7 @@ textarea{height:80px;resize:none}
 .mvslot .th img{width:100%;height:100%;object-fit:cover}
 .mvslot small{display:block;color:var(--sub);font-size:12px}
 #movie .send.ghost{background:var(--soft);color:var(--fg);margin-top:8px}
+#movie .mvc{display:flex;gap:6px;margin:4px 0}#movie .mvc button{flex:1;border:1px solid var(--line);border-radius:16px;padding:6px 2px;font-size:12px}#movie .mvc button.on{background:var(--fg);color:var(--bg)}
 #movie .ok{font-weight:700;color:var(--go)}
 #movie a.send{display:block;text-align:center;text-decoration:none}
 </style>
@@ -264,6 +265,7 @@ textarea{height:80px;resize:none}
 <div class="toast" id="toast"></div>
 <div id="movie">
  <div class="top"><button id="mvClose">閉じる</button><b>雪の日ムービー</b><span style="width:40px"></span></div>
+ <div class="seg mvc" id="mvCourses"></div>
  <canvas id="mvCanvas" aria-label="雪の日ムービーのプレビュー"></canvas>
  <p class="lead">回った場所の写真をえらぶと、動画に入ります（写真は端末の中だけで使い、送信しません）。写真がない場所はサンプル画像になります。</p>
  <div id="mvList"></div>
@@ -745,11 +747,14 @@ const MV={W:720,H:1280,FPS:30,photos:{},course:null,raf:0,recording:false};
 function mvCourse(){
  const r=planRes.find(x=>x.id===planSel)||planRes[0];if(!r)return null;
  const date=(obsTime||new Date());
- return {name:r.name,date,visit:r.visit.map(v=>{const c=condFor(v.n,v.st==='go'||v.st==='care'?'out':'in');return {n:v.n,snow:v.snow,st:v.st,temp:c.temp,arr:hm(v.arr),falling:c.falling}}),skipped:r.skipped,maxSnow:Math.max(0,...r.visit.map(v=>v.snow||0)),pts:[COORD['福井駅'],...r.visit.map(v=>PC[v.n])]};
+ const kindOf=n=>{const st=r.stops.find(x=>x.n===n);return st?st.kind:'in'};
+ return {name:r.name,date,visit:r.visit.map(v=>{const c=condFor(v.n,kindOf(v.n));return {n:v.n,snow:v.snow,st:v.st,temp:c.temp,arr:hm(v.arr),falling:c.falling}}),skipped:r.skipped,maxSnow:Math.max(0,...r.visit.map(v=>v.snow||0)),pts:[COORD['福井駅'],...r.visit.map(v=>PC[v.n])]};
 }
 function openMovie(){
  if(!planRes.length){toastMsg('気象庁のデータを読みこみ中です');return}
  MV.course=mvCourse();const c=MV.course;
+ $('mvCourses').innerHTML=planRes.map(r=>`<button data-id="${r.id}" class="${r.id===planSel?'on':''}">${esc(r.name)}</button>`).join('');
+ $('mvCourses').querySelectorAll('button').forEach(b=>b.onclick=()=>{planSel=b.dataset.id;drawCourse(false);openMovie()});
  $('mvList').innerHTML=c.visit.map((v,i)=>`<label class="mvslot"><input type="file" accept="image/*" data-i="${i}" hidden><span class="th" id="mvth${i}">${MV.photos[v.n]?`<img src="${MV.photos[v.n].src}">`:'📷'}</span><span><b>${'①②③④⑤'[i]} ${esc(v.n)}</b><small>積雪 ${v.snow}cm・${v.arr}着　${MV.photos[v.n]?'写真あり':'写真なし→サンプル画像'}</small></span></label>`).join('');
  $('mvList').querySelectorAll('input').forEach(inp=>inp.onchange=e=>{const f=e.target.files[0];if(!f)return;const v=c.visit[+inp.dataset.i];const img=new Image();img.onload=()=>{MV.photos[v.n]=img;openMovie()};img.src=URL.createObjectURL(f)});
  $('mvOut').innerHTML='';$('movie').classList.add('on');
@@ -847,6 +852,7 @@ function mvPlay(record){
  MV.raf=requestAnimationFrame(loop);
 }
 const toastMsg=s=>toast(s);
+window.__mvAt=t=>{cancelAnimationFrame(MV.raf);const g=$('mvCanvas').getContext('2d');mvFrame(g,mvScenes(),t)};
 $('openMovie').onclick=openMovie;$('mvClose').onclick=closeMovie;$('mvRec').onclick=()=>mvPlay(true);
 
 renderStops();renderFeed();
