@@ -108,10 +108,11 @@ const V=[
  {no:16,m:'C',seq:[6,3,1],snow:{6:0,3:0,1:0}},
  {no:4,m:'C',seq:[1,2,3,6,7],snow:{1:0,2:0,3:0,6:0,7:0}}];
 const COL={T:'#159a8c',C:'#1f5fd1'};
-const Z=11,B={w:135.99,e:136.60,s:35.93,n:36.29};
+const Z=11,B={w:136.00,e:136.60,s:35.935,n:36.31};
 function px(lon,lat){const W=256*2**Z;const x=(lon+180)/360*W;const r=lat*Math.PI/180;const y=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*W;return [x,y]}
 const [x0,y0]=px(B.w,B.n),[x1,y1]=px(B.e,B.s);const WW=x1-x0,HH=y1-y0;
 const PW=548,PH=440,S=Math.min(PW/WW,PH/HH);
+const F=1/S;
 const P=k=>{const[x,y]=px(...N[k]);return [x-x0,y-y0]};
 function base(el){
  el.style.width=PW+'px';
@@ -133,15 +134,15 @@ function E(tag,a,p){const e=document.createElementNS(svgNS,tag);for(const k in a
  const keys=Object.keys(cnt);
  keys.forEach(k=>{const[a,b,m]=k.split('>');const [ax,ay]=P(a),[bx,by]=P(b);
   const dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy);const nx=-dy/L,ny=dx/L;
-  const off=(m==='T'?1:-1)*(L*0.10+10);  /* 手段・向きで少しずらす */
+  const off=(m==='T'?1:-1)*(L*0.10+8*F);  /* 手段・向きで少しずらす */
   const cx=(ax+bx)/2+nx*off,cy=(ay+by)/2+ny*off;
-  const sh=15;const sx=ax+dx/L*sh,sy=ay+dy/L*sh,ex=bx-dx/L*(sh+4),ey=by-dy/L*(sh+4);
-  E('path',{d:`M${sx},${sy} Q${cx},${cy} ${ex},${ey}`,fill:'none',stroke:COL[m],'stroke-width':3.2+cnt[k]*3.2,'stroke-opacity':.9,'stroke-linecap':'round','marker-end':`url(#a${m})`},s)});
+  const sh=15*F;const sx=ax+dx/L*sh,sy=ay+dy/L*sh,ex=bx-dx/L*(sh+4),ey=by-dy/L*(sh+4);
+  E('path',{d:`M${sx},${sy} Q${cx},${cy} ${ex},${ey}`,fill:'none',stroke:COL[m],'stroke-width':3.2*F+cnt[k]*3.2,'stroke-opacity':.9,'stroke-linecap':'round','marker-end':`url(#a${m})`},s)});
  /* 引き返し地点 */
- const [qx,qy]=P('X');E('text',{x:qx,y:qy+8,'text-anchor':'middle','font-size':30,'font-weight':800,fill:'#d32f2f'},s).textContent='×';
- E('text',{x:qx+18,y:qy+30,'font-size':16,'font-weight':700,fill:'#d32f2f',stroke:'#fff','stroke-width':4,'paint-order':'stroke'},s).textContent='#18 大雪で引き返す';
- for(const k of [1,2,3,4,5,6,7,8,9]){const[x,y]=P(k);E('circle',{cx:x,cy:y,r:14,fill:'#1b3f8f',stroke:'#fff','stroke-width':3},s);
-  E('text',{x,y:y+6,'text-anchor':'middle','font-size':17,'font-weight':700,fill:'#fff'},s).textContent=k}
+ const [qx,qy]=P('X');E('text',{x:qx,y:qy+9*F,'text-anchor':'middle','font-size':30*F,'font-weight':800,fill:'#d32f2f'},s).textContent='×';
+ E('text',{x:qx-16*F,y:qy+30*F,'text-anchor':'end','font-size':16*F,'font-weight':700,fill:'#d32f2f',stroke:'#fff','stroke-width':4*F,'paint-order':'stroke'},s).textContent='#18 大雪で引き返す';
+ for(const k of [1,2,3,4,5,6,7,8,9]){const[x,y]=P(k);E('circle',{cx:x,cy:y,r:14*F,fill:'#1b3f8f',stroke:'#fff','stroke-width':3*F},s);
+  E('text',{x,y:y+6*F,'text-anchor':'middle','font-size':17*F,'font-weight':700,fill:'#fff'},s).textContent=k}
 })();
 /* ---------- 右：雪の差マップ ---------- */
 (function(){
@@ -150,21 +151,21 @@ function E(tag,a,p){const e=document.createElementNS(svgNS,tag);for(const k in a
  const visits={},mx={};V.forEach(v=>{new Set(v.seq).forEach(k=>{visits[k]=(visits[k]||0)+1});for(const k in v.snow){mx[k]=Math.max(mx[k]??0,v.snow[k])}});
  const NAME={1:'福井駅周辺',2:'永平寺',3:'恐竜博物館',4:'勝山市街',5:'平泉寺',6:'あわら温泉',7:'東尋坊',8:'水族館',9:'越前海岸'};
  /* 地域の帯：海・温泉側／奥越 */
- const area=(ks,label,lx,ly)=>{const pts=ks.map(P);const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const pad=48;
-  E('rect',{x:Math.min(...xs)-pad,y:Math.min(...ys)-pad,width:Math.max(...xs)-Math.min(...xs)+pad*2,height:Math.max(...ys)-Math.min(...ys)+pad*2,rx:40,fill:'none',stroke:'#555','stroke-width':2.5,'stroke-dasharray':'8 6'},s);
-  E('text',{x:lx,y:ly,'font-size':19,'font-weight':800,fill:'#333',stroke:'#fff','stroke-width':5,'paint-order':'stroke'},s).textContent=label};
- area([6,7,8],'海・温泉側：困りごとなし',P(7)[0]-40,P(8)[1]-60);
- area([3,4,5,'X'],'奥越：引き返しが起きた',P(3)[0]-170,P(3)[1]-62);
+ const area=(ks,label,lx,ly)=>{const pts=ks.map(P);const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const pad=34*F;
+  E('rect',{x:Math.min(...xs)-pad,y:Math.min(...ys)-pad,width:Math.max(...xs)-Math.min(...xs)+pad*2,height:Math.max(...ys)-Math.min(...ys)+pad*2,rx:40,fill:'none',stroke:'#555','stroke-width':2.5*F,'stroke-dasharray':`${8*F} ${6*F}`},s);
+  E('text',{x:lx,y:ly,'font-size':19*F,'font-weight':800,fill:'#333',stroke:'#fff','stroke-width':5*F,'paint-order':'stroke'},s).textContent=label};
+ area([6,7,8],'海・温泉側：困りごとなし',P(7)[0]-20*F,P(6)[1]+62*F);
+ area([3,4,5,'X'],'奥越：引き返しが起きた',P(4)[0]-150*F,P(3)[1]-44*F);
  const order=Object.keys(visits).filter(k=>k!=='X').sort((a,b)=>visits[b]-visits[a]);
- order.forEach(k=>{const[x,y]=P(k);const r=9+visits[k]*4.5;const c=SC[mx[k]??0];
-  E('circle',{cx:x,cy:y,r,fill:c,stroke:'#335','stroke-width':1.5,'fill-opacity':.95},s);
+ order.forEach(k=>{const[x,y]=P(k);const r=(9+visits[k]*4.2)*F;const c=SC[mx[k]??0];
+  E('circle',{cx:x,cy:y,r,fill:c,stroke:'#335','stroke-width':1.5*F,'fill-opacity':.95},s);
   const dark=(mx[k]??0)>=2;
-  E('text',{x,y:y+5,'text-anchor':'middle','font-size':14,'font-weight':700,fill:dark?'#fff':'#123'},s).textContent=visits[k]+'本';
-  const lx=(k==='3'||k==='5')?x+r+4:x, anchor=(k==='3'||k==='5')?'start':'middle', ly=(k==='3'||k==='5')?y+5:(k==='4'?y+r+18:y-r-6);
-  E('text',{x:lx,y:ly,'text-anchor':anchor,'font-size':15,'font-weight':700,fill:'#222',stroke:'#fff','stroke-width':4,'paint-order':'stroke'},s).textContent=NAME[k]});
- const[qx,qy]=P('X');E('circle',{cx:qx,cy:qy,r:15,fill:'#d32f2f',stroke:'#fff','stroke-width':3},s);
- E('text',{x:qx,y:qy+6,'text-anchor':'middle','font-size':18,'font-weight':800,fill:'#fff'},s).textContent='×';
- E('text',{x:qx+20,y:qy+32,'font-size':15,'font-weight':700,fill:'#d32f2f',stroke:'#fff','stroke-width':4,'paint-order':'stroke'},s).textContent='積雪83cm（#18）';
+  E('text',{x,y:y+5*F,'text-anchor':'middle','font-size':14*F,'font-weight':700,fill:dark?'#fff':'#123'},s).textContent=visits[k]+'本';
+  const lx=(k==='3'||k==='5')?x+r+4*F:x, anchor=(k==='3'||k==='5')?'start':'middle', ly=(k==='3'||k==='5')?y+5*F:(k==='4'?y+r+18*F:y-r-6*F);
+  E('text',{x:lx,y:ly,'text-anchor':anchor,'font-size':15*F,'font-weight':700,fill:'#222',stroke:'#fff','stroke-width':4*F,'paint-order':'stroke'},s).textContent=NAME[k]});
+ const[qx,qy]=P('X');E('circle',{cx:qx,cy:qy,r:15*F,fill:'#d32f2f',stroke:'#fff','stroke-width':3*F},s);
+ E('text',{x:qx,y:qy+6*F,'text-anchor':'middle','font-size':18*F,'font-weight':800,fill:'#fff'},s).textContent='×';
+ E('text',{x:qx-18*F,y:qy+32*F,'text-anchor':'end','font-size':15*F,'font-weight':700,fill:'#d32f2f',stroke:'#fff','stroke-width':4*F,'paint-order':'stroke'},s).textContent='積雪83cm（#18）';
 })();
 /* 画面に合わせて縮小表示 */
 function fit(){const k=Math.min(innerWidth/1600,innerHeight/900,1);const st=document.getElementById('stage');st.style.transform=`scale(${k})`;document.body.style.height=900*k+'px'}
