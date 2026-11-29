@@ -859,7 +859,30 @@ function mvPlay(record){
 }
 const toastMsg=s=>toast(s);
 window.__mvAt=t=>{cancelAnimationFrame(MV.raf);const g=$('mvCanvas').getContext('2d');mvFrame(g,mvScenes(),t)};
-$('openMovie').onclick=openMovie;$('mvClose').onclick=closeMovie;$('mvRec').onclick=()=>mvPlay(true);
+/* 1コマずつ書き出す（WebCodecs）。画面が裏にあっても、なめらかで速い */
+async function mvEncode(){
+ if(!window.VideoEncoder)return mvPlay(true);
+ cancelAnimationFrame(MV.raf);const cv=$('mvCanvas');cv.width=MV.W;cv.height=MV.H;const g=cv.getContext('2d');mvFlakes(140);
+ const S=mvScenes();const total=S.reduce((a,s)=>a+s.d,0);const N=Math.round(total*MV.FPS);
+ let cfg=null;for(const codec of ['avc1.4d0028','avc1.640028','avc1.42e01f']){const c={codec,width:MV.W,height:MV.H,bitrate:4e6,framerate:MV.FPS};try{if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break}}catch(e){}}
+ if(!cfg)return mvPlay(true);
+ $('mvRec').disabled=true;$('mvOut').innerHTML='<p id="mvProg">動画をつくっています… 0%</p>';
+ try{
+  const {Muxer,ArrayBufferTarget}=await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5/+esm');
+  const muxer=new Muxer({target:new ArrayBufferTarget(),video:{codec:'avc',width:MV.W,height:MV.H},fastStart:'in-memory'});
+  const enc=new VideoEncoder({output:(ch,meta)=>muxer.addVideoChunk(ch,meta),error:e=>{throw e}});enc.configure(cfg);
+  for(let i=0;i<N;i++){mvFrame(g,S,i/MV.FPS);const fr=new VideoFrame(cv,{timestamp:Math.round(i*1e6/MV.FPS),duration:Math.round(1e6/MV.FPS)});enc.encode(fr,{keyFrame:i%60===0});fr.close();
+   if(enc.encodeQueueSize>10)await new Promise(r=>setTimeout(r,0));if(i%15===0){const pr=$('mvProg');if(pr)pr.textContent='動画をつくっています… '+Math.round(i/N*100)+'%';await new Promise(r=>setTimeout(r,0))}}
+  await enc.flush();muxer.finalize();
+  const blob=new Blob([muxer.target.buffer],{type:'video/mp4'});mvDone(blob,'mp4',total);
+ }catch(e){console.error(e);mvPlay(true)}
+}
+function mvDone(blob,ext,total){const url=URL.createObjectURL(blob);const fn='yuki-no-hi-movie.'+ext;window.__mvBlob=blob;
+ const file=new File([blob],fn,{type:blob.type});const canShare=navigator.canShare&&navigator.canShare({files:[file]});
+ $('mvOut').innerHTML=`<p class="ok">できました（${Math.round(total)}秒）</p><video src="${url}" controls playsinline style="width:min(60vw,300px);display:block;margin:6px auto;border-radius:12px"></video><a class="send" href="${url}" download="${fn}">動画を保存する</a>${canShare?'<button class="send ghost" id="mvShare">SNSにシェア</button>':''}`;
+ if(canShare)$('mvShare').onclick=()=>navigator.share({files:[file],text:'#雪の日ルート #福井'}).catch(()=>{});
+ $('mvRec').disabled=false;mvPlay(false)}
+$('openMovie').onclick=openMovie;$('mvClose').onclick=closeMovie;$('mvRec').onclick=mvEncode;
 
 renderStops();renderFeed();
 loadWeather().catch(()=>{$('time').textContent='気象庁のデータを読みこめませんでした。時間をおいてもう一度開いてください。'});
