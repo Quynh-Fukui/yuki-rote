@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>分析：冬の福井Vlogマッピング</title>
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.30.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.30.0/mapbox-gl.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:#ddd}
@@ -26,6 +28,17 @@ body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans
 .inset img{display:block;width:100%}
 .inset .cap{font-size:11.5px;line-height:1.35;padding:3px 6px;font-weight:700;background:#fff}
 .inset .cap small{display:block;font-weight:400;color:#555;font-size:10px}
+.panel.dark{background:#1e1e1e}
+.ttl{position:absolute;left:8px;top:8px;background:#fff;color:#1b3f8f;font-weight:800;font-size:15px;padding:3px 10px;border-radius:4px;z-index:2}
+.lg2{position:absolute;right:8px;bottom:8px;background:#fff;border-radius:6px;padding:6px 10px;font-size:11.5px;line-height:1.6;z-index:2}
+.lg2 .sq{display:inline-block;width:10px;height:10px;margin:0 2px 0 6px;vertical-align:-1px;border:1px solid #888}
+.card{background:#fff;border:2.5px solid #9aa4b2;border-radius:8px;padding:4px 7px;width:150px;font-size:11px;line-height:1.35;color:#222;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.card.bad{border-color:#e53935}
+.card .h{font-weight:800;font-size:12px;color:#c0392b}
+.card.ok .h{color:#1b3f8f}
+.card .r{display:flex;align-items:center;gap:6px;margin:2px 0}
+.card .r b{font-size:12.5px}
+.card .c{font-size:11px}
 .legend{position:absolute;right:0;top:0;width:196px;height:440px;background:rgba(255,255,255,.96);border-left:1px solid #ccc;padding:10px 12px;font-size:13.5px;line-height:1.55}
 .legend h4{font-size:14px;color:#2f6f75;text-align:center;border-bottom:1px solid #ddd;padding-bottom:3px;margin-bottom:4px}
 .legend .n{display:inline-flex;width:18px;height:18px;border-radius:50%;background:#1b3f8f;color:#fff;font-size:11px;font-weight:700;align-items:center;justify-content:center;margin-right:5px;vertical-align:1px}
@@ -76,18 +89,12 @@ svg text{font-family:"Hiragino Sans","Noto Sans JP",sans-serif}
 
  <div class="col r">
   <div class="ph">拡大マップ：冬の条件と困りごとの「場所」を可視化</div>
-  <div class="panel"><div class="mapbox" id="m2"></div>
-   <div class="legend">
-    <h4>棒の見かた</h4>
-    <small>棒の高さ＝訪れたVlogの本数（全10本）</small>
-    <div style="margin-top:3px">棒の色＝Vlogで見えた雪</div>
-    <div><span class="sw" style="background:#dfe9f3;border-radius:2px"></span>雪なし・少し</div>
-    <div><span class="sw" style="background:#6fa8dc;border-radius:2px"></span>中くらい</div>
-    <div><span class="sw" style="background:#0b3d75;border-radius:2px"></span>多い</div>
-    <div><span class="sw" style="background:#d32f2f;border-color:#d32f2f"></span>雪・冬で困ったこと</div>
-    <h4 style="margin-top:8px">気象庁（11冬の日別）</h4>
-    <div style="font-size:13px">福井：<b>95%</b>の日が<br>積雪50cm未満</div>
-    <div style="font-size:13px;margin-top:4px">大野：<b style="color:#0b3d75">22%</b>の日が<br>積雪50cm以上</div>
+  <div class="panel dark"><div id="m3" style="position:absolute;inset:0"></div>
+   <div class="ttl">冬の福井Vlog分析結果（拡大マップ）</div>
+   <div class="lg2">
+    <div><b>棒の高さ</b>＝訪れたVlogの本数（全10本）</div>
+    <div><b>棒の色</b>＝Vlogで見えた雪 <span class="sq" style="background:#cfe3f5"></span>なし・少し <span class="sq" style="background:#5b9bd5"></span>中くらい</div>
+    <div><b>円グラフ</b>＝10本のうち訪れた割合　<span class="sq" style="background:#e53935"></span>枠＝雪・冬で困ったこと</div>
    </div></div>
   <ul class="find">
    <li>雪が少ない日は、電車・バスでも困りごとはなかった（#7・#17）</li>
@@ -155,31 +162,37 @@ function E(tag,a,p){const e=document.createElementNS(svgNS,tag);for(const k in a
  for(const k of [1,2,3,4,5,6,7,8,9]){const[x,y]=P(k);E('circle',{cx:x,cy:y,r:14*F,fill:'#1b3f8f',stroke:'#fff','stroke-width':3*F},s);
   E('text',{x,y:y+6*F,'text-anchor':'middle','font-size':17*F,'font-weight':700,fill:'#fff'},s).textContent=k}
 })();
-/* ---------- 右：雪と困りごとの棒グラフマップ ---------- */
+/* ---------- 右：拡大マップ（3D棒＋吹き出し） ---------- */
 (function(){
- const s=base(document.getElementById('m2'));
- const SC=['#dfe9f3','#dfe9f3','#6fa8dc','#0b3d75'];
- const shade=(hex,k)=>{const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.round(r*k);g=Math.round(g*k);b=Math.round(b*k);return `rgb(${r},${g},${b})`};
+ mapboxgl.accessToken='pk.eyJ1IjoicXV5bmhoaXAiLCJhIjoiY210eng1MjZiMGpjejJ4cjB1OXpscm11NiJ9.YRLWU1Hx2-H1tKJKbADfzA';
  const visits={},mx={};V.forEach(v=>{new Set(v.seq).forEach(k=>{visits[k]=(visits[k]||0)+1});for(const k in v.snow){mx[k]=Math.max(mx[k]??0,v.snow[k])}});
- const NAME={1:'福井駅周辺',2:'永平寺',3:'恐竜博物館',4:'勝山市街',5:'平泉寺',6:'あわら温泉',7:'東尋坊・三国',8:'水族館',9:'越前海岸'};
- const keys=Object.keys(visits).filter(k=>k!=='X').sort((a,b)=>P(a)[1]-P(b)[1]);  /* 奥から描く */
- const w=12*F,d=7*F,unit=7.5*F;
- keys.forEach(k=>{const[x,y]=P(k);const h=visits[k]*unit;const c=SC[mx[k]??0];
-  /* 影 */
-  E('ellipse',{cx:x+d/2,cy:y,rx:w*1.1,ry:w*0.45,fill:'rgba(0,0,0,.18)'},s);
-  /* 右側面・前面・上面 */
-  E('polygon',{points:`${x+w/2},${y} ${x+w/2+d},${y-d} ${x+w/2+d},${y-d-h} ${x+w/2},${y-h}`,fill:shade(c,.72),stroke:'#334','stroke-width':.8*F},s);
-  E('rect',{x:x-w/2,y:y-h,width:w,height:h,fill:c,stroke:'#334','stroke-width':.8*F},s);
-  E('polygon',{points:`${x-w/2},${y-h} ${x+w/2},${y-h} ${x+w/2+d},${y-h-d} ${x-w/2+d},${y-h-d}`,fill:shade(c,1.08>1?1:1),stroke:'#334','stroke-width':.8*F},s);
-  const lab=E('text',{x:x+d/2,y:y-h-d-6*F,'text-anchor':'middle','font-size':14*F,'font-weight':800,fill:'#111',stroke:'#fff','stroke-width':4*F,'paint-order':'stroke'},s);
-  lab.textContent=NAME[k]+' '+visits[k]+'本';
+ const SC=['#cfe3f5','#cfe3f5','#5b9bd5','#1f4e9a'];
+ const map=new mapboxgl.Map({container:'m3',style:'mapbox://styles/mapbox/dark-v11',center:[136.31,36.10],zoom:9.15,pitch:52,bearing:-8,interactive:false,attributionControl:false,preserveDrawingBuffer:true,language:'ja'});
+ const sq=(c,r)=>{const dx=r/(111*Math.cos(c[1]*Math.PI/180)),dy=r/111;return [[c[0]-dx,c[1]-dy],[c[0]+dx,c[1]-dy],[c[0]+dx,c[1]+dy],[c[0]-dx,c[1]+dy],[c[0]-dx,c[1]-dy]]};
+ const CARD={
+  1:{pos:[136.02,36.04],t:'① 福井駅周辺',c:'10本すべての起点・終点'},
+  2:{pos:[136.30,35.93],t:'② 永平寺',c:'電車・バスは駅から往復だけ（#7）'},
+  3:{pos:[136.66,36.20],t:'③ 恐竜博物館',c:'電車・バスで来たのは1本だけ'},
+  4:{pos:[136.70,36.03],t:'④ 勝山市街',c:'#11 冬季休館で大仏・大野城へ行けず',bad:1},
+  6:{pos:[136.36,36.30],t:'⑥ あわら温泉',c:'雪見の露天風呂が好評（#9）'},
+  7:{pos:[136.02,36.33],t:'⑦ 東尋坊・三国',c:'#9 風と雪で、すぐ引き返す',bad:1},
+  X:{pos:[136.56,35.90],t:'× 奥越の山間部',c:'#18 積雪83cm、車が埋まり引き返す',bad:1}};
+ map.on('load',()=>{
+  const feats=Object.keys(visits).filter(k=>k!=='X').map(k=>({type:'Feature',properties:{h:visits[k]*2600,c:SC[mx[k]??0]},geometry:{type:'Polygon',coordinates:[sq(N[k],1.15)]}}));
+  map.addSource('bars',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
+  map.addLayer({id:'bars',type:'fill-extrusion',source:'bars',paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':.95}});
+  const lines=Object.keys(CARD).map(k=>({type:'Feature',properties:{bad:CARD[k].bad?1:0},geometry:{type:'LineString',coordinates:[N[k],CARD[k].pos]}}));
+  map.addSource('ln',{type:'geojson',data:{type:'FeatureCollection',features:lines}});
+  map.addLayer({id:'ln',type:'line',source:'ln',paint:{'line-color':['case',['==',['get','bad'],1],'#ef5350','#b0bec5'],'line-width':1.6}},'bars');
+  /* 引き返し地点 */
+  const xe=document.createElement('div');xe.style.cssText='width:22px;height:22px;border-radius:50%;background:#e53935;color:#fff;font:800 15px/22px sans-serif;text-align:center;border:2px solid #fff';xe.textContent='×';
+  new mapboxgl.Marker({element:xe}).setLngLat(N.X).addTo(map);
+  for(const k in CARD){const d=CARD[k];const n=visits[k]||1;const pct=Math.round(n/10*100);
+   const el=document.createElement('div');el.className='card '+(d.bad?'bad':'ok');
+   const R=13,C=2*Math.PI*R;
+   el.innerHTML=`<div class="h">${d.t}</div><div class="r"><svg width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="${R}" fill="none" stroke="#e3e7ec" stroke-width="5"/><circle cx="16" cy="16" r="${R}" fill="none" stroke="${d.bad?'#e53935':'#1b3f8f'}" stroke-width="5" stroke-dasharray="${C*n/10} ${C}" transform="rotate(-90 16 16)"/></svg><b>${pct}%</b><span>（${n}/10本）</span></div><div class="c">${d.c}</div>`;
+   new mapboxgl.Marker({element:el,anchor:'center'}).setLngLat(d.pos).addTo(map);}
  });
- /* 困りごと */
- for(const k in TROUBLE){const[x,y]=P(k);
-  const left=(k==='X'||k==='4');
-  E('circle',{cx:x+(left?-22*F:22*F),cy:y+10*F,r:11*F,fill:'#d32f2f',stroke:'#fff','stroke-width':2.5*F},s);
-  E('text',{x:x+(left?-22*F:22*F),y:y+15*F,'text-anchor':'middle','font-size':14*F,'font-weight':800,fill:'#fff'},s).textContent='!';
-  E('text',{x:x+(left?-36*F:36*F),y:y+15*F,'text-anchor':left?'end':'start','font-size':13*F,'font-weight':700,fill:'#c62828',stroke:'#fff','stroke-width':4*F,'paint-order':'stroke'},s).textContent=TROUBLE[k];}
 })();
 /* 画面に合わせて縮小表示 */
 function fit(){const k=Math.min(innerWidth/1600,innerHeight/900,1);const st=document.getElementById('stage');st.style.transform=`scale(${k})`;document.body.style.height=900*k+'px'}
