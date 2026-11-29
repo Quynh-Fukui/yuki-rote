@@ -113,7 +113,7 @@ const V=[
 /* 困りごと（地点：内容） */
 const TROUBLE={X:'#18 積雪83cm、引き返す',7:'#9 風雪ですぐ戻る',4:'#11 冬季休館で予定変更'};
 const COL={T:'#159a8c',C:'#1f5fd1'};
-const Z=11,B={w:136.00,e:136.60,s:35.935,n:36.31};
+const Z=11,B={w:136.00,e:136.60,s:35.935,n:36.37};
 function px(lon,lat){const W=256*2**Z;const x=(lon+180)/360*W;const r=lat*Math.PI/180;const y=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*W;return [x,y]}
 const [x0,y0]=px(B.w,B.n),[x1,y1]=px(B.e,B.s);const WW=x1-x0,HH=y1-y0;
 const PW=548,PH=440,S=Math.min(PW/WW,PH/HH);
@@ -157,7 +157,7 @@ function E(tag,a,p){const e=document.createElementNS(svgNS,tag);for(const k in a
  const visits={},mx={};V.forEach(v=>{new Set(v.seq).forEach(k=>{visits[k]=(visits[k]||0)+1});for(const k in v.snow){mx[k]=Math.max(mx[k]??0,v.snow[k])}});
  const NAME={1:'福井駅周辺',2:'永平寺',3:'恐竜博物館',4:'勝山市街',5:'平泉寺',6:'あわら温泉',7:'東尋坊・三国',8:'水族館',9:'越前海岸'};
  const keys=Object.keys(visits).filter(k=>k!=='X').sort((a,b)=>P(a)[1]-P(b)[1]);  /* 奥から描く */
- const w=13*F,d=8*F,unit=13*F;
+ const w=12*F,d=7*F,unit=7.5*F;
  keys.forEach(k=>{const[x,y]=P(k);const h=visits[k]*unit;const c=SC[mx[k]??0];
   /* 影 */
   E('ellipse',{cx:x+d/2,cy:y,rx:w*1.1,ry:w*0.45,fill:'rgba(0,0,0,.18)'},s);
