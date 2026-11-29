@@ -80,6 +80,7 @@ header .t{font-size:12px;color:var(--sub)}
 .course li.skip{color:var(--sub);text-decoration:line-through}
 .course li .mv{font-size:12px;color:var(--sub)}
 .course .why{font-size:12px;margin-top:4px}
+.course .acc{display:block;font-size:11.5px;color:#a85a00;margin-top:1px}.course .acc.hot{color:var(--stop);font-weight:700}
 .leg h3{font-size:16px;display:flex;gap:8px;align-items:center}
 .leg .pill{font-size:12px;font-weight:700}
 .leg .pill.go{color:var(--go)}.leg .pill.care{color:var(--care)}.leg .pill.stop{color:var(--stop)}
@@ -127,6 +128,7 @@ textarea{height:80px;resize:none}
 .maphead h2{font-size:16px}
 .maphead p{font-size:12px;color:var(--sub);margin-top:2px}
 .jump{display:flex;gap:6px;padding:8px 16px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.jump button.off{opacity:.45}
 .jump button{flex:none;border:1px solid var(--line);border-radius:16px;padding:5px 12px;font-size:13px}
 .pin.alt{background:#fff;color:#333;border-color:#555;font-size:14px}
 .mk{display:flex;align-items:center;gap:4px;cursor:pointer}
@@ -206,7 +208,7 @@ textarea{height:80px;resize:none}
  <div class="mapwrap"><div class="msearch"><input id="mq" type="search" placeholder="場所をさがす（例：勝山駅、東尋坊）" enterkeyhint="search"><div class="mres" id="mres"></div></div>
  <div id="map"></div></div>
  <div class="jump" id="jump"></div>
- <p class="mapnote">●緑：行ける　●オレンジ：注意　●赤：見合わせ　⌂白：雪の日でも楽しめる屋内スポット。線の色＝乗り物：紫の線はバス、青い点線はえちぜん鉄道（駅と駅を直線で表示）。近くまで拡大すると建物や川が見えます。</p>
+ <p class="mapnote">●緑：行ける　●オレンジ：注意　●赤：見合わせ　⌂白：雪の日でも楽しめる屋内スポット。線の色＝乗り物：紫の線はバス、青い点線はえちぜん鉄道（駅と駅を直線で表示）。近くまで拡大すると建物や川が見えます。<br>⚠ オレンジの点＝過去の冬（2019〜2025年の12〜2月）に凍結・積雪の道で起きた人身事故、紫の点＝歩行者がまきこまれた事故（警察庁 交通事故オープンデータ）。</p>
  <p class="note" id="time">気象庁のデータを読みこみ中…</p>
  <div id="route"></div>
  <div class="links">
@@ -354,7 +356,7 @@ function initMap(){
   map.addLayer({id:'route-arrows',type:'symbol',source:'route',layout:{'symbol-placement':'line','symbol-spacing':80,'text-field':'▶','text-size':13,'text-rotation-alignment':'map','text-keep-upright':false,'text-allow-overlap':true},paint:{'text-color':['match',['get','m'],'train','#1f4e79','#7b3fa0']}});
   for(const[n,c]of Object.entries(ST2)){const el=document.createElement('div');el.className='mk sm';el.innerHTML=`<div class="pin" style="background:#1f4e79">🚃</div><div class="lb">${n}</div>`;new mapboxgl.Marker({element:el,anchor:'left',offset:[-10,0]}).setLngLat(c).addTo(map)}
   fitAll();
-  drawPins();drawCourse(false);
+  drawPins();drawCourse(false);drawAcc();
   for(const a of ALTS){
    try{
     const g=await (await fetch('https://api.mapbox.com/geocoding/v5/mapbox.places/'+encodeURIComponent(a.addr)+'.json?country=jp&language=ja&limit=1&access_token='+MAPBOX_TOKEN)).json();
@@ -365,8 +367,9 @@ function initMap(){
   }
  });
  const j=$('jump');
- j.innerHTML=STOPS.map((s,i)=>`<button data-i="${i}">${s.name}</button>`).join('')+'<button data-all>ルート全体</button><button data-pref>福井県全体</button><button data-alt>⌂ 屋内スポット</button>';
+ j.innerHTML=STOPS.map((s,i)=>`<button data-i="${i}">${s.name}</button>`).join('')+'<button data-all>ルート全体</button><button data-pref>福井県全体</button><button data-alt>⌂ 屋内スポット</button><button data-acc>⚠ 雪道の事故</button>';
  j.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  if(b.dataset.acc!==undefined){toggleAcc();b.classList.toggle('off',!accOn);return}
   if(b.dataset.all!==undefined)return fitAll();
   if(b.dataset.pref!==undefined){const bb=new mapboxgl.LngLatBounds();SPOTS.forEach(x=>bb.extend(x.c));Object.values(COORD).forEach(x=>bb.extend(x));return map.fitBounds(bb,{padding:40,pitch:40,duration:1500})}
   if(b.dataset.alt!==undefined){const c=ALTS.filter(a=>a.c).map(a=>a.c);if(c.length){const bb=new mapboxgl.LngLatBounds();c.concat([COORD['福井駅']]).forEach(x=>bb.extend(x));map.fitBounds(bb,{padding:70,pitch:50,duration:1500})}return}
@@ -409,6 +412,22 @@ const MODE={bus:['🚌','バス'],train:['🚃','電車'],walk:['🚶','徒歩']
 /* ===== 今日のおすすめコース（雪にあわせて安全に・多く回る） =====
    コースは冬の福井Vlog（日本語8本）でよく通っていた3つのルートがもと。
    移動時間は電車・バスの目安（分）。雪10cm以上や降雪中は1.3倍、50cm以上は1.6倍で見積もる。 */
+/* ===== 冬の雪道事故（警察庁オープンデータ 2019〜2025年、福井県・12〜2月・凍結/積雪路面の人身事故） ===== */
+let ACC=[];
+fetch('accidents_winter_snow.json').then(r=>r.json()).then(j=>{ACC=j.data;renderPlan();drawAcc()}).catch(()=>{});
+function segDistKm(p,a,b){const kx=91.0,ky=111.0;const ax=a[0]*kx,ay=a[1]*ky,bx=b[0]*kx,by=b[1]*ky,px=p[0]*kx,py=p[1]*ky;const dx=bx-ax,dy=by-ay;const L=dx*dx+dy*dy;let t=L?((px-ax)*dx+(py-ay)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(ax+t*dx),py-(ay+t*dy))}
+function accNear(a,b,km){let n=0,ped=0;for(const r of ACC){if(segDistKm([r[0],r[1]],a,b)<=km){n++;if(r[5])ped++}}return {n,ped}}
+let accOn=true;
+function drawAcc(){
+ if(!map||!map.isStyleLoaded()||!ACC.length)return;
+ const data={type:'FeatureCollection',features:ACC.map(r=>({type:'Feature',properties:{ped:r[5],t:`${r[2]}年${r[3]}月・${r[4]===3?'凍結':'積雪'}路面${r[5]?'・歩行者がまきこまれた事故':''}`},geometry:{type:'Point',coordinates:[r[0],r[1]]}}))};
+ if(map.getSource('acc')){map.getSource('acc').setData(data);return}
+ map.addSource('acc',{type:'geojson',data});
+ map.addLayer({id:'acc-heat',type:'heatmap',source:'acc',maxzoom:12,paint:{'heatmap-radius':['interpolate',['linear'],['zoom'],8,10,12,22],'heatmap-opacity':.55,'heatmap-color':['interpolate',['linear'],['heatmap-density'],0,'rgba(0,0,0,0)',0.3,'#ffcc80',0.6,'#fb8c00',1,'#e65100']}});
+ map.addLayer({id:'acc-pt',type:'circle',source:'acc',minzoom:10.5,paint:{'circle-radius':5,'circle-color':['case',['==',['get','ped'],1],'#6a1b9a','#e65100'],'circle-stroke-color':'#fff','circle-stroke-width':1.5}});
+ map.on('click','acc-pt',e=>{new mapboxgl.Popup({offset:8}).setLngLat(e.lngLat).setHTML(`<div class="pop"><b>雪道の事故</b><br>${e.features[0].properties.t}<br><small>警察庁 交通事故オープンデータ</small></div>`).addTo(map)});
+}
+function toggleAcc(){accOn=!accOn;['acc-heat','acc-pt'].forEach(id=>map&&map.getLayer(id)&&map.setLayoutProperty(id,'visibility',accOn?'visible':'none'))}
 const PC={...COORD,'一乗谷朝倉氏遺跡博物館':[136.2853,36.0042]};SPOTS.forEach(x=>PC[x.name]=x.c);
 const COURSES=[
  {id:'okuetsu',name:'永平寺・勝山コース',stops:[
@@ -440,7 +459,9 @@ function buildCourse(co){
   const f=Math.max(snowFactor(c),prev?snowFactor(prev):1);
   const mv=Math.round(s.mv*f),back=Math.round((co.back[name]||60)*snowFactor(c));
   if(t+mv+s.stay+back>budget){skipped.push({n:name,why:'時間内に戻れないので次回に'});continue}
-  t+=mv;visit.push({n:name,arr:t,stay:s.stay,mv,how:s.how,st:c.st,snow:c.snow,f});t+=s.stay;prev=c;
+  const from=visit.length?PC[visit[visit.length-1].n]:COORD['福井駅'];const ac=accNear(from,PC[name],1.0);
+  const snowyNow=f>1;if(snowyNow&&ac.n>=3)risk++;
+  t+=mv;visit.push({n:name,arr:t,stay:s.stay,mv,how:s.how,st:c.st,snow:c.snow,f,ac,snowyNow});t+=s.stay;prev=c;
   if(c.st==='care')risk++;
  }
  const last=visit[visit.length-1];const back=last?Math.round((co.back[last.n]||60)*snowFactor(prev)):0;
@@ -454,9 +475,9 @@ function renderPlan(){
  if(!planSel||!planRes.find(x=>x.id===planSel))planSel=planRes[0].id;
  $('planOut').innerHTML=planRes.map((r,i)=>`<div class="course ${i===0?'best':''}" data-id="${r.id}">
   <h3>${i===0?'<span class="rk">おすすめ</span>':''}${r.name}</h3>
-  <p class="sum">${r.visit.length}か所・約${Math.floor(r.total/60)}時間${r.total%60?r.total%60+'分':''}（9:00に福井駅を出発した場合）${r.risk?'・足もと注意 '+r.risk+'か所':''}</p>
+  <p class="sum">${r.visit.length}か所・約${Math.floor(r.total/60)}時間${r.total%60?r.total%60+'分':''}（9:00に福井駅を出発した場合）${r.risk?'・注意 '+r.risk+'か所':''}</p>
   <ol><li><span class="tm">9:00</span>福井駅 出発</li>
-  ${r.visit.map(v=>`<li><span class="tm">${hm(v.arr)}</span><span><span class="dot ${v.st}"></span>${v.n}（${v.stay}分）<span class="mv">　${v.how} 約${v.mv}分${v.f>1?'・雪で遅れを見こみ':''}</span></span></li>`).join('')}
+  ${r.visit.map(v=>`<li><span class="tm">${hm(v.arr)}</span><span><span class="dot ${v.st}"></span>${v.n}（${v.stay}分）<span class="mv">　${v.how} 約${v.mv}分${v.f>1?'・雪で遅れを見こみ':''}</span>${v.ac&&v.ac.n?`<span class="acc ${v.snowyNow?'hot':''}">⚠ この区間の近くで、過去の冬に雪道の事故 ${v.ac.n}件${v.ac.ped?`（歩行者 ${v.ac.ped}件）`:''}${v.snowyNow?'。今日は雪なので特に注意':''}</span>`:''}</span></li>`).join('')}
   ${r.skipped.map(x=>`<li class="skip"><span class="tm"></span>${x.n}</li>`).join('')}
   <li><span class="tm">${hm(r.total)}</span>福井駅 到着</li></ol>
   ${r.skipped.length?`<p class="why">${r.skipped.map(x=>x.n+'：'+x.why).join('<br>')}</p>`:''}
