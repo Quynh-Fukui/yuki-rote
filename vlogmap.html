@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>冬の福井 Vlogルートマップ</title>
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.30.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.30.0/mapbox-gl.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;color:#222;background:#fff}
+#wrap{display:flex;height:100vh}
+#side{width:340px;overflow:auto;border-right:1px solid #e5e5e5;padding:16px 14px}
+#map{flex:1}
+h1{font-size:17px;margin:0 0 4px}
+.sub{font-size:12px;color:#666;margin:0 0 12px;line-height:1.5}
+.legend{font-size:12px;margin:0 0 12px;line-height:1.9}
+.ln{display:inline-block;width:26px;height:0;border-top:4px solid;vertical-align:middle;margin-right:6px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;margin-right:6px;border:1px solid #fff;box-shadow:0 0 0 1px #bbb}
+.card{border:1px solid #e5e5e5;border-radius:10px;padding:9px 10px;margin-bottom:8px;cursor:pointer;font-size:12.5px;line-height:1.5}
+.card:hover,.card.on{border-color:#222}
+.card .t{font-weight:600;font-size:13px}
+.card .m{color:#555}
+.card .q{color:#333;margin-top:3px;font-size:12px}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:8px;margin-right:4px;color:#fff}
+.src{font-size:11px;color:#888;margin-top:10px;line-height:1.5}
+.badge{font:600 11px/1 "Hiragino Sans",sans-serif;color:#fff;padding:4px 6px;border-radius:10px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.stop{background:#c62828;color:#fff;font:700 12px/1.3 "Hiragino Sans",sans-serif;padding:5px 8px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap}
+.pl{font:600 12px/1 "Hiragino Sans",sans-serif;color:#222;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+@media(max-width:760px){#wrap{flex-direction:column}#side{width:100%;height:42vh;border-right:0;border-bottom:1px solid #e5e5e5}}
+</style>
+</head>
+<body>
+<div id="wrap">
+<div id="side">
+<h1>同じ冬でも「行ける日」と「引き返す日」</h1>
+<p class="sub">日本語の冬の福井Vlog 8本のルートを地図に重ねました。カードを押すとそのルートだけ表示します。</p>
+<div class="legend">
+<span class="ln" style="border-color:#1f4e79"></span>電車・バス<br>
+<span class="ln" style="border-color:#8a8a8a"></span>車<br>
+<span class="dot" style="background:#cfe3f5"></span>雪なし・少し
+<span class="dot" style="background:#5b9bd5;margin-left:6px"></span>中くらい
+<span class="dot" style="background:#0b3d75;margin-left:6px"></span>多い<br>
+<span class="dot" style="background:#c62828"></span>大雪で引き返した場所
+</div>
+<div id="list"></div>
+<div class="src">出典：YouTubeの日本語Vlog 10本をGeminiで分析し、映像・テロップで確認（2本は読み取れず除外）。線は訪問順をつないだもので、実際の道路とは異なります。</div>
+</div>
+<div id="map"></div>
+</div>
+<script>
+mapboxgl.accessToken='pk.eyJ1IjoicXV5bmhoaXAiLCJhIjoiY210eng1MjZiMGpjejJ4cjB1OXpscm11NiJ9.YRLWU1Hx2-H1tKJKbADfzA';
+const P={
+ '福井駅':[136.2222,36.0621],'永平寺':[136.3555,36.0558],'恐竜博物館':[136.5066,36.0823],
+ 'あわら温泉':[136.2351,36.2146],'東尋坊':[136.1267,36.2378],'雄島':[136.1220,36.2480],
+ '越前松島水族館':[136.1467,36.2526],'勝山駅':[136.4921,36.0563],'越前大仏':[136.5005,36.0641],
+ '平泉寺白山神社':[136.5412,36.0438],'勝山城博物館':[136.5055,36.0601],
+ '道の駅 恐竜渓谷かつやま':[136.4836,36.0727],'道の駅 越前':[136.0515,35.9725],
+ '福井市中央卸売市場':[136.1900,36.0850],'勝山・大野の山間部':[136.5300,36.0000]
+};
+const SNOWC={'なし':'#cfe3f5','少し':'#cfe3f5','中くらい':'#5b9bd5','多い':'#0b3d75'};
+const SNOWT={'なし':'#333','少し':'#333','中くらい':'#fff','多い':'#fff'};
+const V=[
+ {no:7,ch:'SKY PICS STUDIO',mode:'電車・バス',month:'2025年12月',snow:'少し',stops:['福井駅','永平寺','福井駅'],res:'困りごとなし',q:'「すごいね 雪が降ったんだな」(5:20)',url:'https://youtu.be/vlHTJiwa0mo?t=320',badgeAt:'永平寺'},
+ {no:3,ch:'mong',mode:'電車・バス',month:'2026年1月投稿',snow:'少し',stops:['福井駅','あわら温泉','福井駅','東尋坊'],res:'困りごとの有無は不明（BGM中心）',q:'',url:'https://youtu.be/FTIgcU7KeLk',badgeAt:'あわら温泉'},
+ {no:17,ch:'ジェシ子',mode:'電車・バス',month:'2026年3月投稿',snow:'なし',stops:['福井駅','あわら温泉','雄島','東尋坊','越前松島水族館'],res:'困りごとなし（雨と風）／情報源：自作の旅のしおり',q:'「ここから電車とバスを乗り継いで移動します」(1:09)',url:'https://youtu.be/_sgecIIv3yk?t=69',badgeAt:'雄島'},
+ {no:15,ch:'友さんぶらり旅',mode:'電車・バス',month:'2026年2月投稿',snow:'中くらい',stops:['福井駅','勝山駅','越前大仏','平泉寺白山神社','勝山城博物館','恐竜博物館'],res:'困りごとの有無は不明（BGM中心）',q:'',url:'https://youtu.be/KtFWmNdIsyA',badgeAt:'平泉寺白山神社'},
+ {no:18,ch:'ぶん旅',mode:'車',month:'2025年2月',snow:'多い',stops:['道の駅 越前','あわら温泉','勝山・大野の山間部','福井市中央卸売市場'],res:'積雪83cm、車が埋まり始め予定変更',q:'「一晩で記録的大雪になるかもしれへん 戻ろう」(24:08)',url:'https://youtu.be/Wtxg-13U818?t=1448',badgeAt:null,stopAt:'勝山・大野の山間部'},
+ {no:6,ch:'Like Saturday',mode:'車',month:'2025年12月',snow:'なし',stops:['道の駅 恐竜渓谷かつやま','永平寺','福井駅'],res:'困りごとなし／情報源：ChatGPT',q:'「冬はね雪景色がすごい綺麗だけどめっちゃ寒いんだって」(7:20)',url:'https://youtu.be/qBZEYNxn2LI?t=440',badgeAt:'道の駅 恐竜渓谷かつやま'},
+ {no:16,ch:'sachi_log',mode:'車',month:'2026年2月投稿',snow:'少し',stops:['あわら温泉','恐竜博物館','福井駅'],res:'困りごとの有無は不明（BGM中心）',q:'',url:'https://youtu.be/6DJGjZsMk7U',badgeAt:'恐竜博物館'},
+ {no:4,ch:'しゃりのみがわり',mode:'車',month:'2026年3月投稿',snow:'少し',stops:['福井駅','永平寺','恐竜博物館','あわら温泉','東尋坊'],res:'困りごとの有無は不明（BGM中心）',q:'',url:'https://youtu.be/CceakcqWxXo',badgeAt:'東尋坊'}
+];
+const MC={'電車・バス':'#1f4e79','車':'#8a8a8a'};
+const map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/light-v11',center:[136.32,36.12],zoom:9.3,attributionControl:true});
+map.addControl(new mapboxgl.NavigationControl(),'top-right');
+const markers=[];
+function offsetFor(i){return (i-(V.length-1)/2)*2.2}
+map.on('load',()=>{
+ V.forEach((v,i)=>{
+  map.addSource('r'+v.no,{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:v.stops.map(s=>P[s])}}});
+  map.addLayer({id:'r'+v.no,type:'line',source:'r'+v.no,layout:{'line-cap':'round','line-join':'round'},
+   paint:{'line-color':MC[v.mode],'line-width':3.2,'line-opacity':.85,'line-offset':offsetFor(i)}});
+ });
+ // 地名ラベル
+ const used=new Set();V.forEach(v=>v.stops.forEach(s=>used.add(s)));
+ used.forEach(s=>{if(s==='勝山・大野の山間部')return;
+  const el=document.createElement('div');el.className='pl';el.textContent=s;
+  markers.push(new mapboxgl.Marker({element:el,anchor:'bottom',offset:[0,-6]}).setLngLat(P[s]).addTo(map));
+  const d=document.createElement('div');d.style.cssText='width:7px;height:7px;border-radius:50%;background:#222;border:2px solid #fff';
+  new mapboxgl.Marker({element:d}).setLngLat(P[s]).addTo(map);
+ });
+ // 雪の量バッジ
+ const cnt={};
+ V.forEach(v=>{
+  if(v.stopAt){
+   const el=document.createElement('div');el.className='stop';el.innerHTML='#'+v.no+' 積雪83cm<br>大雪で引き返す';
+   v.mk=new mapboxgl.Marker({element:el,anchor:'top'}).setLngLat(P[v.stopAt]).addTo(map);return;}
+  const k=v.badgeAt;cnt[k]=(cnt[k]||0)+1;
+  const el=document.createElement('div');el.className='badge';
+  el.style.background=SNOWC[v.snow];el.style.color=SNOWT[v.snow];
+  el.textContent='#'+v.no+' 雪'+v.snow;
+  v.mk=new mapboxgl.Marker({element:el,anchor:'top',offset:[0,8+(cnt[k]-1)*22]}).setLngLat(P[k]).addTo(map);
+ });
+});
+const list=document.getElementById('list');let cur=null;
+V.forEach(v=>{
+ const c=document.createElement('div');c.className='card';
+ c.innerHTML=`<div class="t">#${v.no} ${v.ch}</div>
+ <div><span class="tag" style="background:${MC[v.mode]}">${v.mode}</span><span class="tag" style="background:${v.stopAt?'#c62828':SNOWC[v.snow]};color:${v.stopAt?'#fff':SNOWT[v.snow]}">雪${v.snow}</span><span class="m">${v.month}</span></div>
+ <div class="m">${v.stops.join(' → ')}</div>
+ <div>${v.res}</div>${v.q?`<div class="q">${v.q} <a href="${v.url}" target="_blank">動画</a></div>`:''}`;
+ c.onclick=()=>{cur=(cur===v.no)?null:v.no;
+  document.querySelectorAll('.card').forEach(x=>x.classList.remove('on'));if(cur)c.classList.add('on');
+  V.forEach(w=>{map.setPaintProperty('r'+w.no,'line-opacity',cur===null||cur===w.no?.85:.08);
+   if(w.mk)w.mk.getElement().style.opacity=(cur===null||cur===w.no)?1:.15;});
+  if(cur){const b=new mapboxgl.LngLatBounds();v.stops.forEach(s=>b.extend(P[s]));map.fitBounds(b,{padding:80,maxZoom:11});}
+ };
+ list.appendChild(c);
+});
+</script>
+</body>
+</html>
