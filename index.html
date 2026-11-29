@@ -459,13 +459,14 @@ let planH=8,planRes=[],planSel=null;
 document.addEventListener('DOMContentLoaded',()=>{const d=document.getElementById('demoBar');if(!d)return;
  if(DEMO){d.className='demo on';d.innerHTML='デモ表示：大雪の日（雪の値は架空です）　<a href="./">いまの天気に戻す</a>'}
  else d.innerHTML='<a href="?demo=snow">デモ：大雪の日のコースを見る</a>'});
+function condFor(name,kind){const s=STOPS.find(x=>x.name===name);return s?condAt(COORD[name],kind,s.st,s.snowSt):condAt(PC[name],kind)}
 function snowFactor(c){return c.snow>=50?1.6:(c.snow>=10||c.falling)?1.3:1}
 function buildCourse(co){
  const budget=planH*60;let t=0,visit=[],skipped=[],risk=0,prev=null;
  for(const s of co.stops){
-  let name=s.n,kind=s.kind,c=condAt(PC[name],kind);
+  let name=s.n,kind=s.kind,c=condFor(name,kind);
   if(c.st==='stop'){
-   if(s.alt){skipped.push({n:name,why:'雪が多いので屋内の'+s.alt+'に変更'});name=s.alt;kind='in';c=condAt(PC[name],'in')}
+   if(s.alt){skipped.push({n:name,why:'雪が多いので屋内の'+s.alt+'に変更'});name=s.alt;kind='in';c=condFor(name,'in')}
    else{skipped.push({n:name,why:'雪が多く見合わせ（積雪'+c.snow+'cm）'});continue}
   }
   const f=Math.max(snowFactor(c),prev?snowFactor(prev):1);
@@ -487,7 +488,7 @@ function renderPlan(){
  if(!planSel||!planRes.find(x=>x.id===planSel))planSel=planRes[0].id;
  $('planOut').innerHTML=planRes.map((r,i)=>`<div class="course ${i===0?'best':''}" data-id="${r.id}">
   <h3>${i===0?'<span class="rk">おすすめ</span>':''}${r.name}</h3>
-  <p class="sum">${r.visit.length}か所・約${Math.floor(r.total/60)}時間${r.total%60?r.total%60+'分':''}（9:00に福井駅を出発した場合）${r.risk?'・注意 '+r.risk+'か所':''}</p>
+  <p class="sum">${r.visit.length}か所・約${Math.floor(r.total/60)}時間${r.total%60?r.total%60+'分':''}（9:00に福井駅を出発した場合）${r.risk?'・注意 '+r.risk+'件':''}</p>
   <ol><li><span class="tm">9:00</span>福井駅 出発</li>
   ${r.visit.map(v=>`<li><span class="tm">${hm(v.arr)}</span><span><span class="dot ${v.st}"></span>${v.n}（${v.stay}分）<span class="mv">　${v.how} 約${v.mv}分${v.f>1?'・雪で遅れを見こみ':''}</span>${v.ac&&v.ac.n?`<span class="acc ${v.snowyNow?'hot':''}">⚠ この区間の近くで、過去の冬に雪道の事故 ${v.ac.n}件${v.ac.ped?`（歩行者 ${v.ac.ped}件）`:''}${v.snowyNow?'。今日は雪なので特に注意':''}</span>`:''}</span></li>`).join('')}
   ${r.skipped.map(x=>`<li class="skip"><span class="tm"></span>${x.n}</li>`).join('')}
