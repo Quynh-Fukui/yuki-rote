@@ -63,34 +63,35 @@ svg text{font-family:"Hiragino Sans","Noto Sans JP",sans-serif}
     <small>矢印の太さ＝移動した本数</small>
    </div></div>
   <ul class="find">
-   <li>8本すべてが福井駅を通り、動線は「海・温泉の北の軸」と「奥越の東の軸」の2本</li>
-   <li>電車・バスの旅行者は、永平寺と勝山・恐竜博物館を一度もつないでいない（つないだのは車の2本だけ）</li>
+   <li>10本すべてが福井駅を通り、動線は「海・温泉の北の軸」と「奥越の東の軸」の2本</li>
+   <li>電車・バスの旅行者は、永平寺と勝山・恐竜博物館を一度もつないでいない（つないだのは車の4本だけ）</li>
   </ul>
   <div class="concl">電車・バスでは、奥越の名所は福井駅から「行って戻る」だけで、線になっていない</div>
  </div>
 
  <div class="col r">
-  <div class="ph">雪の差マップ：冬の条件の「ちがい」を可視化</div>
+  <div class="ph">拡大マップ：冬の条件と困りごとの「場所」を可視化</div>
   <div class="panel"><div class="mapbox" id="m2"></div>
    <div class="legend">
-    <h4>Vlogで見えた雪</h4>
-    <div><span class="sw" style="background:#e3eef8"></span>雪なし・少し</div>
-    <div><span class="sw" style="background:#6fa8dc"></span>中くらい</div>
-    <div><span class="sw" style="background:#0b3d75"></span>多い</div>
-    <div><span class="sw" style="background:#d32f2f;border-color:#d32f2f"></span>大雪で引き返した</div>
-    <small>円の大きさ＝訪れたVlogの本数</small>
+    <h4>棒の見かた</h4>
+    <small>棒の高さ＝訪れたVlogの本数（全10本）</small>
+    <div style="margin-top:3px">棒の色＝Vlogで見えた雪</div>
+    <div><span class="sw" style="background:#dfe9f3;border-radius:2px"></span>雪なし・少し</div>
+    <div><span class="sw" style="background:#6fa8dc;border-radius:2px"></span>中くらい</div>
+    <div><span class="sw" style="background:#0b3d75;border-radius:2px"></span>多い</div>
+    <div><span class="sw" style="background:#d32f2f;border-color:#d32f2f"></span>雪・冬で困ったこと</div>
     <h4 style="margin-top:8px">気象庁（11冬の日別）</h4>
     <div style="font-size:13px">福井：<b>95%</b>の日が<br>積雪50cm未満</div>
     <div style="font-size:13px;margin-top:4px">大野：<b style="color:#0b3d75">22%</b>の日が<br>積雪50cm以上</div>
    </div></div>
   <ul class="find">
-   <li>福井駅周辺・海側では、電車・バスでも困りごとはなかった（#7・#17）</li>
-   <li>引き返したのは奥越の山間部だけ（#18、積雪83cm）。情報源はChatGPTや自作のしおりで、公式の雪情報を見た人はいなかった</li>
+   <li>雪が少ない日は、電車・バスでも困りごとはなかった（#7・#17）</li>
+   <li>大雪の日は山でも海でも困りごと（奥越で引き返す#18、東尋坊は風雪ですぐ戻る#9）。情報源はChatGPT・しおり・宿の人で、公式の雪情報を見た人はいない</li>
   </ul>
-  <div class="concl">雪の差が大きい奥越ほど、「今日はどこまで行けるか」の情報が届いていない</div>
+  <div class="concl">同じ冬でも日と場所で「行ける・行けない」が変わるのに、その情報が旅の前に届いていない</div>
  </div>
 
- <div class="src">出典：YouTubeの日本語・冬の福井Vlog 10本をGeminiで抽出し、映像・テロップで確認（読み取れなかった2本を除く8本）。同じ地域のスポットは1地点にまとめた。気象庁アメダス 日最深積雪（2015/16〜2025/26年の12〜2月）。背景：地理院タイル（淡色地図）</div>
+ <div class="src">出典：YouTubeの日本語・冬の福井Vlog 10本（8本はGeminiで抽出し映像・テロップで確認、2本は字幕を確認）。同じ地域のスポットは1地点にまとめた。気象庁アメダス 日最深積雪（2015/16〜2025/26年の12〜2月）。背景：地理院タイル（淡色地図）</div>
  <div class="pg">5</div>
 </div>
 <script>
@@ -106,7 +107,11 @@ const V=[
  {no:18,m:'C',seq:[9,6,'X',1],snow:{X:3}},
  {no:6,m:'C',seq:[4,2,1],snow:{4:0,2:0,1:0}},
  {no:16,m:'C',seq:[6,3,1],snow:{6:1,3:1,1:1}},
- {no:4,m:'C',seq:[1,2,3,6,7],snow:{1:1,2:1,3:1,6:1,7:1}}];
+ {no:4,m:'C',seq:[1,2,3,6,7],snow:{1:1,2:1,3:1,6:1,7:1}},
+ {no:9,m:'C',seq:[1,3,4,6,7,9,1],snow:{1:2,6:2,7:2,9:2}},
+ {no:11,m:'C',seq:[4,3,1,7,8,6],snow:{4:0,3:0,1:0,7:0,8:0,6:0}}];
+/* 困りごと（地点：内容） */
+const TROUBLE={X:'#18 積雪83cm、引き返す',7:'#9 風雪ですぐ戻る',4:'#11 冬季休館で予定変更'};
 const COL={T:'#159a8c',C:'#1f5fd1'};
 const Z=11,B={w:136.00,e:136.60,s:35.935,n:36.31};
 function px(lon,lat){const W=256*2**Z;const x=(lon+180)/360*W;const r=lat*Math.PI/180;const y=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*W;return [x,y]}
@@ -144,31 +149,31 @@ function E(tag,a,p){const e=document.createElementNS(svgNS,tag);for(const k in a
  for(const k of [1,2,3,4,5,6,7,8,9]){const[x,y]=P(k);E('circle',{cx:x,cy:y,r:14*F,fill:'#1b3f8f',stroke:'#fff','stroke-width':3*F},s);
   E('text',{x,y:y+6*F,'text-anchor':'middle','font-size':17*F,'font-weight':700,fill:'#fff'},s).textContent=k}
 })();
-/* ---------- 右：雪の差マップ ---------- */
+/* ---------- 右：雪と困りごとの棒グラフマップ ---------- */
 (function(){
  const s=base(document.getElementById('m2'));
- const SC=['#e3eef8','#e3eef8','#6fa8dc','#0b3d75'];
+ const SC=['#dfe9f3','#dfe9f3','#6fa8dc','#0b3d75'];
+ const shade=(hex,k)=>{const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.round(r*k);g=Math.round(g*k);b=Math.round(b*k);return `rgb(${r},${g},${b})`};
  const visits={},mx={};V.forEach(v=>{new Set(v.seq).forEach(k=>{visits[k]=(visits[k]||0)+1});for(const k in v.snow){mx[k]=Math.max(mx[k]??0,v.snow[k])}});
- const NAME={1:'福井駅周辺',2:'永平寺',3:'恐竜博物館',4:'勝山市街',5:'平泉寺',6:'あわら温泉',7:'東尋坊',8:'水族館',9:'越前海岸'};
- /* 地域の帯：海・温泉側／奥越 */
- const area=(ks,label,lx,ly)=>{const pts=ks.map(P);const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const pad=34*F;
-  E('rect',{x:Math.min(...xs)-pad,y:Math.min(...ys)-pad,width:Math.max(...xs)-Math.min(...xs)+pad*2,height:Math.max(...ys)-Math.min(...ys)+pad*2,rx:40,fill:'none',stroke:'#555','stroke-width':2.5*F,'stroke-dasharray':`${8*F} ${6*F}`},s);
-  E('text',{x:lx,y:ly,'font-size':19*F,'font-weight':800,fill:'#333',stroke:'#fff','stroke-width':5*F,'paint-order':'stroke'},s).textContent=label};
- area([6,7,8],'海・温泉側：困りごとなし',P(7)[0]-20*F,P(6)[1]+62*F);
- area([3,4,5,'X'],'奥越：引き返しが起きた',P(4)[0]-150*F,P(3)[1]-44*F);
- const order=Object.keys(visits).filter(k=>k!=='X').sort((a,b)=>visits[b]-visits[a]);
- order.forEach(k=>{const[x,y]=P(k);const r=(9+visits[k]*4.2)*F;const c=SC[mx[k]??0];
-  E('circle',{cx:x,cy:y,r,fill:c,stroke:'#335','stroke-width':1.5*F,'fill-opacity':.95},s);
-  const dark=(mx[k]??0)>=2;
-  E('text',{x,y:y+5*F,'text-anchor':'middle','font-size':14*F,'font-weight':700,fill:dark?'#fff':'#123'},s).textContent=visits[k]+'本';
-  const pos={3:'up',5:'down',4:'left',7:'left',8:'up'}[k]||'up';
-  let lx=x,ly=y-r-6*F,anchor='middle';
-  if(pos==='down'){ly=y+r+18*F}
-  if(pos==='left'){lx=x-r-5*F;ly=y+5*F;anchor='end'}
-  E('text',{x:lx,y:ly,'text-anchor':anchor,'font-size':15*F,'font-weight':700,fill:'#222',stroke:'#fff','stroke-width':4*F,'paint-order':'stroke'},s).textContent=NAME[k]});
- const[qx,qy]=P('X');E('circle',{cx:qx,cy:qy,r:15*F,fill:'#d32f2f',stroke:'#fff','stroke-width':3*F},s);
- E('text',{x:qx,y:qy+6*F,'text-anchor':'middle','font-size':18*F,'font-weight':800,fill:'#fff'},s).textContent='×';
- E('text',{x:qx-18*F,y:qy+32*F,'text-anchor':'end','font-size':15*F,'font-weight':700,fill:'#d32f2f',stroke:'#fff','stroke-width':4*F,'paint-order':'stroke'},s).textContent='積雪83cm（#18）';
+ const NAME={1:'福井駅周辺',2:'永平寺',3:'恐竜博物館',4:'勝山市街',5:'平泉寺',6:'あわら温泉',7:'東尋坊・三国',8:'水族館',9:'越前海岸'};
+ const keys=Object.keys(visits).filter(k=>k!=='X').sort((a,b)=>P(a)[1]-P(b)[1]);  /* 奥から描く */
+ const w=13*F,d=8*F,unit=13*F;
+ keys.forEach(k=>{const[x,y]=P(k);const h=visits[k]*unit;const c=SC[mx[k]??0];
+  /* 影 */
+  E('ellipse',{cx:x+d/2,cy:y,rx:w*1.1,ry:w*0.45,fill:'rgba(0,0,0,.18)'},s);
+  /* 右側面・前面・上面 */
+  E('polygon',{points:`${x+w/2},${y} ${x+w/2+d},${y-d} ${x+w/2+d},${y-d-h} ${x+w/2},${y-h}`,fill:shade(c,.72),stroke:'#334','stroke-width':.8*F},s);
+  E('rect',{x:x-w/2,y:y-h,width:w,height:h,fill:c,stroke:'#334','stroke-width':.8*F},s);
+  E('polygon',{points:`${x-w/2},${y-h} ${x+w/2},${y-h} ${x+w/2+d},${y-h-d} ${x-w/2+d},${y-h-d}`,fill:shade(c,1.08>1?1:1),stroke:'#334','stroke-width':.8*F},s);
+  const lab=E('text',{x:x+d/2,y:y-h-d-6*F,'text-anchor':'middle','font-size':14*F,'font-weight':800,fill:'#111',stroke:'#fff','stroke-width':4*F,'paint-order':'stroke'},s);
+  lab.textContent=NAME[k]+' '+visits[k]+'本';
+ });
+ /* 困りごと */
+ for(const k in TROUBLE){const[x,y]=P(k);
+  const left=(k==='X'||k==='4');
+  E('circle',{cx:x+(left?-22*F:22*F),cy:y+10*F,r:11*F,fill:'#d32f2f',stroke:'#fff','stroke-width':2.5*F},s);
+  E('text',{x:x+(left?-22*F:22*F),y:y+15*F,'text-anchor':'middle','font-size':14*F,'font-weight':800,fill:'#fff'},s).textContent='!';
+  E('text',{x:x+(left?-36*F:36*F),y:y+15*F,'text-anchor':left?'end':'start','font-size':13*F,'font-weight':700,fill:'#c62828',stroke:'#fff','stroke-width':4*F,'paint-order':'stroke'},s).textContent=TROUBLE[k];}
 })();
 /* 画面に合わせて縮小表示 */
 function fit(){const k=Math.min(innerWidth/1600,innerHeight/900,1);const st=document.getElementById('stage');st.style.transform=`scale(${k})`;document.body.style.height=900*k+'px'}
