@@ -63,7 +63,6 @@ svg text{font-family:"Hiragino Sans","Noto Sans JP",sans-serif}
  <div class="col l">
   <div class="ph">移動経路マップ：冬の観光行動の「流れ」を可視化</div>
   <div class="panel"><div class="mapbox" id="m1"></div>
-   <div class="inset"><img src="resas_fukui_jan2025.png" alt="RESAS 滞留人口メッシュ 福井駅周辺"><div class="cap">① 福井駅周辺の滞留（2025年1月）<small>RESAS 滞留人口メッシュ（250m）。赤いほど人が多い</small></div></div>
    <div class="legend">
     <h4>観光地点</h4>
     <div><span class="n">1</span>福井駅周辺</div>
@@ -103,7 +102,7 @@ svg text{font-family:"Hiragino Sans","Noto Sans JP",sans-serif}
   <div class="concl">同じ冬でも日と場所で「行ける・行けない」が変わるのに、その情報が旅の前に届いていない</div>
  </div>
 
- <div class="src">出典：YouTubeの日本語・冬の福井Vlog 10本（8本はGeminiで抽出し映像・テロップで確認、2本は字幕を確認）。同じ地域のスポットは1地点にまとめた。気象庁アメダス 日最深積雪（2015/16〜2025/26年の12〜2月）。背景：地理院タイル（淡色地図）。①の拡大図：RESAS 滞留人口メッシュ分析（福井市・2025年1月、LocationMind xPop）</div>
+ <div class="src">出典：YouTubeの日本語・冬の福井Vlog 10本（8本はGeminiで抽出し映像・テロップで確認、2本は字幕を確認）。同じ地域のスポットは1地点にまとめた。気象庁アメダス 日最深積雪（2015/16〜2025/26年の12〜2月）。背景：地理院タイル（淡色地図）</div>
  <div class="pg">5</div>
 </div>
 <script>
@@ -158,7 +157,7 @@ function E(tag,a,p){const e=document.createElementNS(svgNS,tag);for(const k in a
  /* 引き返し地点 */
  const [qx,qy]=P('X');E('text',{x:qx,y:qy+9*F,'text-anchor':'middle','font-size':30*F,'font-weight':800,fill:'#d32f2f'},s).textContent='×';
  E('text',{x:qx-16*F,y:qy+30*F,'text-anchor':'end','font-size':16*F,'font-weight':700,fill:'#d32f2f',stroke:'#fff','stroke-width':4*F,'paint-order':'stroke'},s).textContent='#18 大雪で引き返す';
- {const[x,y]=P(1);const ix=330/S,iy=(6+180)/S;E('line',{x1:x,y1:y,x2:ix,y2:iy,stroke:'#333','stroke-width':1.5*F,'stroke-dasharray':`${4*F} ${3*F}`},s);}
+
  for(const k of [1,2,3,4,5,6,7,8,9]){const[x,y]=P(k);E('circle',{cx:x,cy:y,r:14*F,fill:'#1b3f8f',stroke:'#fff','stroke-width':3*F},s);
   E('text',{x,y:y+6*F,'text-anchor':'middle','font-size':17*F,'font-weight':700,fill:'#fff'},s).textContent=k}
 })();
