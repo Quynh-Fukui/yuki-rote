@@ -346,7 +346,7 @@ const COORD={'福井駅':[136.2222,36.0621],'永平寺':[136.3555,36.0558],'恐�
 let map=null,markers=[],altMarkers=[];
 const ALTS=[{name:'一乗谷朝倉氏遺跡博物館',addr:'福井県福井市安波賀中島町8-10',note:'戦国時代の町と館を屋内で体験'},{name:'セーレンプラネット',addr:'福井県福井市手寄1-4-1',note:'福井駅前のプラネタリウム（ハピリン内）'}];
 function flyTo(c,z){if(map)map.flyTo({center:c,zoom:z||16.3,pitch:65,bearing:-20,duration:2500})}
-function fitAxis(){if(!map)return;map.fitBounds([[136.215,36.045],[136.515,36.09]],{padding:{top:60,bottom:20,left:10,right:40},pitch:45,bearing:-10,duration:1200})}
+function fitAxis(){if(!map)return;map.fitBounds([[136.215,36.045],[136.515,36.09]],{padding:{top:60,bottom:20,left:10,right:120},pitch:45,bearing:-10,duration:1200})}
 function fitAll(){if(!map)return;const b=new mapboxgl.LngLatBounds();Object.values(COORD).forEach(c=>b.extend(c));map.fitBounds(b,{padding:60,pitch:55,duration:1500})}
 function initMap(){
  if(map||typeof mapboxgl==='undefined')return;
