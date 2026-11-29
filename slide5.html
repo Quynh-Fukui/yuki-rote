@@ -30,7 +30,7 @@ body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans
 .inset .cap small{display:block;font-weight:400;color:#555;font-size:10px}
 .panel.dark{background:#1e1e1e}
 .ttl{position:absolute;left:8px;top:8px;background:#fff;color:#1b3f8f;font-weight:800;font-size:15px;padding:3px 10px;border-radius:4px;z-index:2}
-.lg2{position:absolute;right:8px;bottom:8px;background:#fff;border-radius:6px;padding:6px 10px;font-size:11.5px;line-height:1.6;z-index:2}
+.lg2{position:absolute;left:8px;bottom:8px;background:#fff;border-radius:6px;padding:6px 10px;font-size:11.5px;line-height:1.6;z-index:2}
 .lg2 .sq{display:inline-block;width:10px;height:10px;margin:0 2px 0 6px;vertical-align:-1px;border:1px solid #888}
 .card{background:#fff;border:2.5px solid #9aa4b2;border-radius:8px;padding:4px 7px;width:150px;font-size:11px;line-height:1.35;color:#222;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .card.bad{border-color:#e53935}
@@ -170,13 +170,13 @@ function E(tag,a,p){const e=document.createElementNS(svgNS,tag);for(const k in a
  const map=new mapboxgl.Map({container:'m3',style:'mapbox://styles/mapbox/dark-v11',center:[136.31,36.10],zoom:9.15,pitch:52,bearing:-8,interactive:false,attributionControl:false,preserveDrawingBuffer:true,language:'ja'});
  const sq=(c,r)=>{const dx=r/(111*Math.cos(c[1]*Math.PI/180)),dy=r/111;return [[c[0]-dx,c[1]-dy],[c[0]+dx,c[1]-dy],[c[0]+dx,c[1]+dy],[c[0]-dx,c[1]+dy],[c[0]-dx,c[1]-dy]]};
  const CARD={
-  1:{pos:[136.02,36.04],t:'① 福井駅周辺',c:'10本すべての起点・終点'},
+  1:{pos:[136.08,36.00],t:'① 福井駅周辺',c:'10本すべての起点・終点'},
   2:{pos:[136.30,35.93],t:'② 永平寺',c:'電車・バスは駅から往復だけ（#7）'},
-  3:{pos:[136.66,36.20],t:'③ 恐竜博物館',c:'電車・バスで来たのは1本だけ'},
-  4:{pos:[136.70,36.03],t:'④ 勝山市街',c:'#11 冬季休館で大仏・大野城へ行けず',bad:1},
+  3:{pos:[136.60,36.23],t:'③ 恐竜博物館',c:'電車・バスで来たのは1本だけ'},
+  4:{pos:[136.64,36.09],t:'④ 勝山市街',c:'#11 冬季休館で大仏・大野城へ行けず',bad:1},
   6:{pos:[136.36,36.30],t:'⑥ あわら温泉',c:'雪見の露天風呂が好評（#9）'},
   7:{pos:[136.02,36.33],t:'⑦ 東尋坊・三国',c:'#9 風と雪で、すぐ引き返す',bad:1},
-  X:{pos:[136.56,35.90],t:'× 奥越の山間部',c:'#18 積雪83cm、車が埋まり引き返す',bad:1}};
+  X:{pos:[136.62,35.95],t:'× 奥越の山間部',c:'#18 積雪83cm、車が埋まり引き返す',bad:1}};
  map.on('load',()=>{
   const feats=Object.keys(visits).filter(k=>k!=='X').map(k=>({type:'Feature',properties:{h:visits[k]*2600,c:SC[mx[k]??0]},geometry:{type:'Polygon',coordinates:[sq(N[k],1.15)]}}));
   map.addSource('bars',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
