@@ -39,8 +39,11 @@ header .t{font-size:12px;color:var(--sub)}
 .st span{text-align:center;line-height:1.25;height:2.5em;overflow:hidden}
 .ring{width:64px;height:64px;border-radius:50%;border:3px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--soft)}
 .ring b{font-size:19px;line-height:1}.ring small{font-size:10px;color:var(--sub)}
+.stops .ring{flex-direction:row;align-items:baseline;justify-content:center;padding-top:20px;gap:1px;white-space:nowrap}
+.stops .ring small{font-size:9px}
 .st span{font-size:12px;font-weight:600}
-.st em{font-style:normal;font-size:11px;font-weight:700}
+.st em{font-style:normal;font-size:11px;font-weight:700;white-space:nowrap}
+.st .rtag{white-space:nowrap}
 .st.sel .ring{outline:2px solid var(--fg);outline-offset:3px}
 .go .ring{border-color:var(--go)}.go em{color:var(--go)}
 .care .ring{border-color:var(--care)}.care em{color:var(--care)}
@@ -134,6 +137,7 @@ textarea{height:80px;resize:none}
 .pin.alt{background:#fff;color:#333;border-color:#555;font-size:14px}
 .mk{display:flex;align-items:center;gap:4px;cursor:pointer}
 .mk .pin{width:24px;height:24px;font-size:12px}
+.far .mk.sm .lb{display:none}.far .mk.sm{opacity:.85}.mk:not(.sm){z-index:3}
 .mk.sm .pin{width:18px;height:18px;font-size:10px;border-width:2px}
 .mk.sm .lb{font-size:10px;font-weight:600;padding:1px 5px}
 .mk .lb{background:#fff;color:#111;font-size:12px;font-weight:700;padding:2px 7px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap}
@@ -346,7 +350,10 @@ function fitAll(){if(!map)return;const b=new mapboxgl.LngLatBounds();Object.valu
 function initMap(){
  if(map||typeof mapboxgl==='undefined')return;
  mapboxgl.accessToken=MAPBOX_TOKEN;
- map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/standard',center:[136.37,36.07],zoom:10.3,pitch:55,bearing:-10,language:'ja'});
+ map=new mapboxgl.Map({container:'map',style:'mapbox://styles/mapbox/standard',center:[136.36,36.07],zoom:10.3,pitch:50,bearing:-10,language:'ja'});
+ /* 初期表示：福井駅－永平寺－勝山の軸にぴったり合わせる */
+ try{map.fitBounds([[136.205,36.035],[136.53,36.095]],{padding:{top:70,bottom:30,left:20,right:70},pitch:50,bearing:-10,duration:0})}catch(e){}
+ const zcls=()=>map.getContainer().classList.toggle('far',map.getZoom()<11.6);map.on('zoom',zcls);zcls();
  map.addControl(new mapboxgl.NavigationControl({showCompass:true}),'top-right');
  map.addControl(new mapboxgl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:false}),'top-right');
  map.on('style.load',async()=>{
