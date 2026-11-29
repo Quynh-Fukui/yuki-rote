@@ -176,6 +176,19 @@ textarea{height:80px;resize:none}
 .pin{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;background:#888}
 .pin.go{background:#1d7f46}.pin.care{background:#a86200}.pin.stop{background:#c62828}
 .mapboxgl-popup-content{color:#111;font-size:13px;line-height:1.5}
+.mvbtn{display:block;width:100%;margin:10px 0 4px;padding:12px;border-radius:12px;background:#12264A;color:#fff;font-weight:700;font-size:15px}
+.mvbtn small{display:block;font-weight:400;font-size:12px;opacity:.85}
+#movie{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 16px 30px}
+#movie.on{display:block}
+#movie .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#movie canvas{display:block;width:min(60vw,300px);aspect-ratio:9/16;margin:6px auto 10px;border-radius:14px;background:#000}
+.mvslot{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0;cursor:pointer}
+.mvslot .th{width:48px;height:48px;border-radius:8px;background:var(--soft);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
+.mvslot .th img{width:100%;height:100%;object-fit:cover}
+.mvslot small{display:block;color:var(--sub);font-size:12px}
+#movie .send.ghost{background:var(--soft);color:var(--fg);margin-top:8px}
+#movie .ok{font-weight:700;color:var(--go)}
+#movie a.send{display:block;text-align:center;text-decoration:none}
 </style>
 </head>
 <body>
@@ -201,6 +214,7 @@ textarea{height:80px;resize:none}
   <p class="demo" id="demoBar"></p>
   <div class="seg" id="planLen"><button data-h="4">半日（4時間）</button><button data-h="8" class="on">1日（8時間）</button></div>
   <div id="planOut"><p class="lead">気象庁のデータを読みこみ中…</p></div>
+  <button class="mvbtn" id="openMovie">🎬 このコースを「雪の日ムービー」にする<small>写真と今日の雪の量で、SNS用の縦長動画をつくります</small></button>
  </div>
  <div class="rs">
   <h2>ルートを調べる</h2>
@@ -248,6 +262,15 @@ textarea{height:80px;resize:none}
  <button class="send" id="send" disabled>投稿する</button>
 </div></div>
 <div class="toast" id="toast"></div>
+<div id="movie">
+ <div class="top"><button id="mvClose">閉じる</button><b>雪の日ムービー</b><span style="width:40px"></span></div>
+ <canvas id="mvCanvas" aria-label="雪の日ムービーのプレビュー"></canvas>
+ <p class="lead">回った場所の写真をえらぶと、動画に入ります（写真は端末の中だけで使い、送信しません）。写真がない場所はサンプル画像になります。</p>
+ <div id="mvList"></div>
+ <button class="send" id="mvRec">動画をつくる</button>
+ <div id="mvOut"></div>
+ <p class="note">BGM・AIのナレーションは次の段階で追加予定です。</p>
+</div>
 
 <script>
 {
@@ -714,6 +737,117 @@ $('rGo').onclick=async()=>{
   $('map').scrollIntoView({behavior:'smooth'});
  }
 };
+
+/* ===== 雪の日ムービー（デモ） =====
+ コースの写真・地図・その日の雪の値を、30秒前後の縦長動画にまとめる。
+ 写真がない場所は、イラストのサンプル画像を使う。音楽は次の段階。 */
+const MV={W:720,H:1280,FPS:30,photos:{},course:null,raf:0,recording:false};
+function mvCourse(){
+ const r=planRes.find(x=>x.id===planSel)||planRes[0];if(!r)return null;
+ const date=(obsTime||new Date());
+ return {name:r.name,date,visit:r.visit.map(v=>{const c=condFor(v.n,v.st==='go'||v.st==='care'?'out':'in');return {n:v.n,snow:v.snow,st:v.st,temp:c.temp,arr:hm(v.arr),falling:c.falling}}),skipped:r.skipped,maxSnow:Math.max(0,...r.visit.map(v=>v.snow||0)),pts:[COORD['福井駅'],...r.visit.map(v=>PC[v.n])]};
+}
+function openMovie(){
+ if(!planRes.length){toastMsg('気象庁のデータを読みこみ中です');return}
+ MV.course=mvCourse();const c=MV.course;
+ $('mvList').innerHTML=c.visit.map((v,i)=>`<label class="mvslot"><input type="file" accept="image/*" data-i="${i}" hidden><span class="th" id="mvth${i}">${MV.photos[v.n]?`<img src="${MV.photos[v.n].src}">`:'📷'}</span><span><b>${'①②③④⑤'[i]} ${esc(v.n)}</b><small>積雪 ${v.snow}cm・${v.arr}着　${MV.photos[v.n]?'写真あり':'写真なし→サンプル画像'}</small></span></label>`).join('');
+ $('mvList').querySelectorAll('input').forEach(inp=>inp.onchange=e=>{const f=e.target.files[0];if(!f)return;const v=c.visit[+inp.dataset.i];const img=new Image();img.onload=()=>{MV.photos[v.n]=img;openMovie()};img.src=URL.createObjectURL(f)});
+ $('mvOut').innerHTML='';$('movie').classList.add('on');
+ mvLoadMap().then(()=>mvPlay(false));
+}
+function closeMovie(){cancelAnimationFrame(MV.raf);MV.recording=false;$('movie').classList.remove('on')}
+/* 地図（Mapboxの静的画像）。位置は自分で計算して線を引く */
+const mercX=l=>(l+180)/360,mercY=a=>{const s=Math.sin(a*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
+async function mvLoadMap(){
+ const c=MV.course;const xs=c.pts.map(p=>mercX(p[0])),ys=c.pts.map(p=>mercY(p[1]));
+ const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+ const spanX=Math.max(...xs)-Math.min(...xs)||.001,spanY=Math.max(...ys)-Math.min(...ys)||.001;
+ const z=Math.min(Math.log2(260/(512*spanX)),Math.log2(380/(512*spanY)),12);
+ const lon=cx*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*cy)))*180/Math.PI;
+ c.map={cx,cy,z:Math.round(z*100)/100};
+ const url=`https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/static/${lon.toFixed(4)},${lat.toFixed(4)},${c.map.z}/360x640@2x?access_token=${MAPBOX_TOKEN}&language=ja`;
+ c.mapImg=await new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=url});
+}
+function mvXY(p){const c=MV.course.map;const k=512*Math.pow(2,c.z)*2;return [MV.W/2+(mercX(p[0])-c.cx)*k,MV.H/2+(mercY(p[1])-c.cy)*k]}
+/* 雪の粒 */
+let flakes=[];function mvFlakes(n){flakes=Array.from({length:n},()=>({x:Math.random()*MV.W,y:Math.random()*MV.H,r:1.5+Math.random()*4,s:1+Math.random()*2.5,d:Math.random()*6}))}
+function drawSnow(g,amount,t){const n=Math.round(flakes.length*amount);g.fillStyle='rgba(255,255,255,.9)';for(let i=0;i<n;i++){const f=flakes[i];const y=(f.y+t*60*f.s)%MV.H,x=f.x+Math.sin(t*1.5+f.d)*12;g.beginPath();g.arc(x,y,f.r,0,7);g.fill()}}
+/* サンプル画像（写真がないとき）：場所ごとの簡単なイラスト */
+function drawSample(g,name,t){
+ const W=MV.W,H=MV.H;const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#9fb6cf');sky.addColorStop(1,'#e8eef5');g.fillStyle=sky;g.fillRect(0,0,W,H);
+ g.fillStyle='#c9d6e3';g.beginPath();g.moveTo(0,700);g.lineTo(180,520);g.lineTo(360,660);g.lineTo(560,480);g.lineTo(W,640);g.lineTo(W,H);g.lineTo(0,H);g.fill();
+ g.fillStyle='#f7f9fc';g.fillRect(0,900,W,H-900);
+ g.fillStyle='#3c4a5a';
+ if(/永平寺|平泉寺|一乗谷/.test(name)){/* 寺の屋根と杉 */
+  for(const x of [70,630])for(let i=0;i<4;i++){g.beginPath();g.moveTo(x,520+i*90);g.lineTo(x-60+i*-6,640+i*90);g.lineTo(x+60+i*6,640+i*90);g.fill()}
+  g.fillRect(250,760,220,150);g.beginPath();g.moveTo(170,770);g.quadraticCurveTo(360,640,550,770);g.lineTo(520,790);g.quadraticCurveTo(360,690,200,790);g.fill();
+  g.fillStyle='#fff';g.beginPath();g.moveTo(190,765);g.quadraticCurveTo(360,640,530,765);g.quadraticCurveTo(360,665,190,765);g.fill();
+ }else if(/恐竜/.test(name)){/* 恐竜 */
+  g.beginPath();g.ellipse(360,800,170,90,0,0,7);g.fill();g.beginPath();g.moveTo(480,760);g.quadraticCurveTo(560,600,600,560);g.lineTo(640,575);g.quadraticCurveTo(600,640,540,800);g.fill();
+  g.beginPath();g.ellipse(625,560,45,26,-.2,0,7);g.fill();g.beginPath();g.moveTo(200,790);g.quadraticCurveTo(90,780,40,860);g.lineTo(230,830);g.fill();
+  for(const x of [270,330,420,470])g.fillRect(x,850,34,80);
+  g.fillStyle='#fff';g.beginPath();g.ellipse(360,722,150,22,0,0,7);g.fill();
+ }else{/* たてもの */
+  g.fillRect(200,700,320,210);g.fillStyle='#fff';g.fillRect(190,690,340,18);for(let i=0;i<4;i++){g.fillStyle='#e9c46a';g.fillRect(230+i*72,760,40,50)}
+ }
+ g.fillStyle='rgba(255,255,255,.85)';g.font='600 22px sans-serif';g.textAlign='right';g.fillText('サンプル画像（写真をえらぶと置きかわります）',W-24,H-24);
+}
+function cover(g,img,t,dur){const W=MV.W,H=MV.H;const s=Math.max(W/img.width,H/img.height)*(1.06+.08*(t/dur));const w=img.width*s,h=img.height*s;g.drawImage(img,(W-w)/2-(t/dur)*20,(H-h)/2,w,h)}
+function txt(g,s,x,y,size,weight,color,align){g.font=`${weight||700} ${size}px "Hiragino Sans","Noto Sans JP",sans-serif`;g.fillStyle=color||'#fff';g.textAlign=align||'left';g.fillText(s,x,y)}
+function fade(t,dur){return Math.min(1,t/.4,(dur-t)/.4)}
+/* 場面の並び */
+function mvScenes(){
+ const c=MV.course;const S=[];
+ S.push({d:3.2,f:(g,t)=>{const bg=g.createLinearGradient(0,0,0,MV.H);bg.addColorStop(0,'#12264A');bg.addColorStop(1,'#1E5AA0');g.fillStyle=bg;g.fillRect(0,0,MV.W,MV.H);drawSnow(g,1,t);
+  const dt=c.date.toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
+  txt(g,dt,MV.W/2,470,34,600,'#cfe0f5','center');txt(g,'あなたの雪の日',MV.W/2,580,76,900,'#fff','center');
+  txt(g,c.name,MV.W/2,660,36,700,'#fff','center');
+  txt(g,`積雪 最大 ${c.maxSnow}cm`,MV.W/2,800,64,900,'#ffd166','center');}});
+ S.push({d:4.2,f:(g,t)=>{const W=MV.W,H=MV.H;if(c.mapImg)g.drawImage(c.mapImg,0,0,W,H);else{g.fillStyle='#dfe7ef';g.fillRect(0,0,W,H)}
+  g.fillStyle='rgba(18,38,74,.25)';g.fillRect(0,0,W,H);const P=c.pts.map(mvXY);const prog=Math.min(1,t/3)*(P.length-1);
+  g.lineWidth=12;g.lineCap='round';g.strokeStyle='#fff';g.beginPath();g.moveTo(...P[0]);for(let i=1;i<P.length;i++){const k=Math.min(1,Math.max(0,prog-(i-1)));if(k<=0)break;g.lineTo(P[i-1][0]+(P[i][0]-P[i-1][0])*k,P[i-1][1]+(P[i][1]-P[i-1][1])*k)}g.stroke();
+  g.lineWidth=7;g.strokeStyle='#1E5AA0';g.stroke();
+  P.forEach((p,i)=>{if(i>prog+.01)return;const v=i?c.visit[i-1]:null;const col=!v?'#12264A':v.st==='stop'?'#c62828':v.st==='care'?'#a86200':'#1d7f46';
+   g.fillStyle='#fff';g.beginPath();g.arc(p[0],p[1],20,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(p[0],p[1],14,0,7);g.fill();
+   const lab=v?`${v.n} ${v.snow}cm`:'福井駅';g.font='800 28px sans-serif';const w=g.measureText(lab).width+24;const lx=Math.min(Math.max(p[0]-w/2,10),W-w-10);g.fillStyle='rgba(255,255,255,.95)';g.fillRect(lx,p[1]-68,w,42);txt(g,lab,lx+12,p[1]-37,28,800,'#12264A')});
+  g.fillStyle='rgba(18,38,74,.9)';g.fillRect(0,80,W,110);txt(g,'今日の雪の日ルート',40,150,46,900);
+  txt(g,'© Mapbox © OpenStreetMap',W-16,H-16,18,500,'#333','right');drawSnow(g,.35,t)}});
+ c.visit.forEach((v,i)=>S.push({d:3.6,f:(g,t,dur)=>{const W=MV.W,H=MV.H;const img=MV.photos[v.n];if(img)cover(g,img,t,dur);else drawSample(g,v.n,t);
+  drawSnow(g,Math.min(1,.25+v.snow/60),t);
+  const gr=g.createLinearGradient(0,H-520,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.75)');g.fillStyle=gr;g.fillRect(0,H-520,W,520);
+  txt(g,`${'①②③④⑤'[i]} ${v.arr} 着`,48,H-300,34,700,'#cfe0f5');txt(g,v.n,48,H-215,72,900);
+  txt(g,`積雪 ${v.snow}cm${v.temp!=null?'・'+v.temp+'℃':''}${v.falling?'・雪が降っています':''}`,48,H-140,38,700,'#ffd166');}}));
+ if(c.skipped.length)S.push({d:3,f:(g,t)=>{const bg=g.createLinearGradient(0,0,0,MV.H);bg.addColorStop(0,'#12264A');bg.addColorStop(1,'#24477a');g.fillStyle=bg;g.fillRect(0,0,MV.W,MV.H);drawSnow(g,.8,t);
+  txt(g,'今日は、ここはやめておきました',MV.W/2,430,44,900,'#fff','center');
+  c.skipped.slice(0,3).forEach((s,i)=>{txt(g,s.n,MV.W/2,560+i*150,48,800,'#ffd166','center');txt(g,s.why.replace(/（.*）/,''),MV.W/2,612+i*150,28,500,'#cfe0f5','center')});
+  txt(g,'安全を優先したルートです',MV.W/2,1060,36,700,'#fff','center')}});
+ S.push({d:3.6,f:(g,t)=>{const bg=g.createLinearGradient(0,0,0,MV.H);bg.addColorStop(0,'#1E5AA0');bg.addColorStop(1,'#12264A');g.fillStyle=bg;g.fillRect(0,0,MV.W,MV.H);drawSnow(g,1,t);
+  txt(g,`雪の日に ${c.visit.length}か所`,MV.W/2,500,72,900,'#fff','center');txt(g,'安全に回れました',MV.W/2,590,56,800,'#fff','center');
+  txt(g,'雪の日ルート',MV.W/2,820,64,900,'#ffd166','center');txt(g,'quynh-fukui.github.io/yuki-rote',MV.W/2,880,30,600,'#cfe0f5','center');
+  txt(g,'#雪の日ルート　#福井　#冬の福井',MV.W/2,980,32,700,'#fff','center')}});
+ return S;
+}
+function mvFrame(g,S,time){let acc=0;for(const s of S){if(time<acc+s.d){const t=time-acc;g.save();s.f(g,t,s.d);g.restore();
+  const a=fade(t,s.d);if(a<1){g.fillStyle=`rgba(0,0,0,${1-a})`;g.fillRect(0,0,MV.W,MV.H)}
+  if(DEMO){txt(g,'デモ：雪の値は架空',MV.W-20,44,22,700,'rgba(255,255,255,.9)','right')}return true}acc+=s.d}return false}
+function mvPlay(record){
+ cancelAnimationFrame(MV.raf);const cv=$('mvCanvas');cv.width=MV.W;cv.height=MV.H;const g=cv.getContext('2d');mvFlakes(140);
+ const S=mvScenes();const total=S.reduce((a,s)=>a+s.d,0);let rec=null,chunks=[];
+ if(record){const st=cv.captureStream(MV.FPS);const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];const type=types.find(x=>window.MediaRecorder&&MediaRecorder.isTypeSupported(x));
+  if(!type){toastMsg('この端末では動画を保存できません');record=false}
+  else{rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:5e6});rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+   rec.onstop=()=>{const blob=new Blob(chunks,{type:type.split(';')[0]});const ext=type.includes('mp4')?'mp4':'webm';const url=URL.createObjectURL(blob);const fn='yuki-no-hi-movie.'+ext;
+    const file=new File([blob],fn,{type:blob.type});const canShare=navigator.canShare&&navigator.canShare({files:[file]});
+    $('mvOut').innerHTML=`<p class="ok">できました（${Math.round(total)}秒）</p><a class="send" href="${url}" download="${fn}">動画を保存する</a>${canShare?'<button class="send ghost" id="mvShare">SNSにシェア</button>':''}`;
+    if(canShare)$('mvShare').onclick=()=>navigator.share({files:[file],text:'#雪の日ルート #福井'}).catch(()=>{});
+    MV.recording=false;$('mvRec').disabled=false};
+   rec.start();MV.recording=true;$('mvRec').disabled=true;$('mvOut').innerHTML='<p>動画をつくっています…（最後まで画面を開いたままにしてください）</p>'}}
+ const t0=performance.now();
+ const loop=now=>{const time=(now-t0)/1000;if(!mvFrame(g,S,time)){if(rec){rec.stop();return}MV.raf=requestAnimationFrame(n=>{mvPlay(false)});return}MV.raf=requestAnimationFrame(loop)};
+ MV.raf=requestAnimationFrame(loop);
+}
+const toastMsg=s=>toast(s);
+$('openMovie').onclick=openMovie;$('mvClose').onclick=closeMovie;$('mvRec').onclick=()=>mvPlay(true);
 
 renderStops();renderFeed();
 loadWeather().catch(()=>{$('time').textContent='気象庁のデータを読みこめませんでした。時間をおいてもう一度開いてください。'});
