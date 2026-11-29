@@ -801,7 +801,7 @@ function drawSample(g,name,t){
  }else{/* たてもの */
   g.fillRect(200,700,320,210);g.fillStyle='#fff';g.fillRect(190,690,340,18);for(let i=0;i<4;i++){g.fillStyle='#e9c46a';g.fillRect(230+i*72,760,40,50)}
  }
- g.fillStyle='rgba(255,255,255,.85)';g.font='600 22px sans-serif';g.textAlign='right';g.fillText('サンプル画像（写真をえらぶと置きかわります）',W-24,H-24);
+ g.fillStyle='rgba(18,38,74,.55)';g.fillRect(0,0,W,40);g.fillStyle='#fff';g.font='600 22px sans-serif';g.textAlign='left';g.fillText('サンプル画像',16,28);
 }
 function cover(g,img,t,dur){const W=MV.W,H=MV.H;const s=Math.max(W/img.width,H/img.height)*(1.06+.08*(t/dur));const w=img.width*s,h=img.height*s;g.drawImage(img,(W-w)/2-(t/dur)*20,(H-h)/2,w,h)}
 function txt(g,s,x,y,size,weight,color,align){g.font=`${weight||700} ${size}px "Hiragino Sans","Noto Sans JP",sans-serif`;g.fillStyle=color||'#fff';g.textAlign=align||'left';g.fillText(s,x,y)}
@@ -820,14 +820,14 @@ function mvScenes(){
   g.lineWidth=7;g.strokeStyle='#1E5AA0';g.stroke();
   P.forEach((p,i)=>{if(i>prog+.01)return;const v=i?c.visit[i-1]:null;const col=!v?'#12264A':v.st==='stop'?'#c62828':v.st==='care'?'#a86200':'#1d7f46';
    g.fillStyle='#fff';g.beginPath();g.arc(p[0],p[1],20,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(p[0],p[1],14,0,7);g.fill();
-   const lab=v?`${v.n} ${v.snow}cm`:'福井駅';g.font='800 28px sans-serif';const w=g.measureText(lab).width+24;const lx=Math.min(Math.max(p[0]-w/2,10),W-w-10);g.fillStyle='rgba(255,255,255,.95)';g.fillRect(lx,p[1]-68,w,42);txt(g,lab,lx+12,p[1]-37,28,800,'#12264A')});
+   const lab=v?`${v.n} ${v.snow}cm`:'福井駅';g.font='800 28px sans-serif';const w=g.measureText(lab).width+24;const lx=Math.min(Math.max(p[0]-w/2,10),W-w-10);const ly=i%2?p[1]+28:p[1]-68;g.fillStyle='rgba(255,255,255,.95)';g.fillRect(lx,ly,w,42);txt(g,lab,lx+12,ly+31,28,800,'#12264A')});
   g.fillStyle='rgba(18,38,74,.9)';g.fillRect(0,80,W,110);txt(g,'今日の雪の日ルート',40,150,46,900);
   txt(g,'© Mapbox © OpenStreetMap',W-16,H-16,18,500,'#333','right');drawSnow(g,.35,t)}});
  c.visit.forEach((v,i)=>S.push({d:3.6,f:(g,t,dur)=>{const W=MV.W,H=MV.H;const img=MV.photos[v.n];if(img)cover(g,img,t,dur);else drawSample(g,v.n,t);
   drawSnow(g,Math.min(1,.25+v.snow/60),t);
   const gr=g.createLinearGradient(0,H-520,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.75)');g.fillStyle=gr;g.fillRect(0,H-520,W,520);
   txt(g,`${'①②③④⑤'[i]} ${v.arr} 着`,48,H-300,34,700,'#cfe0f5');txt(g,v.n,48,H-215,72,900);
-  txt(g,`積雪 ${v.snow}cm${v.temp!=null?'・'+v.temp+'℃':''}${v.falling?'・雪が降っています':''}`,48,H-140,38,700,'#ffd166');}}));
+  txt(g,`積雪 ${v.snow}cm${v.temp!=null?'・'+v.temp+'℃':''}`,48,H-140,40,800,'#ffd166');if(v.falling)txt(g,'いま雪が降っています',48,H-88,32,600,'#fff');}}));
  if(c.skipped.length)S.push({d:3,f:(g,t)=>{const bg=g.createLinearGradient(0,0,0,MV.H);bg.addColorStop(0,'#12264A');bg.addColorStop(1,'#24477a');g.fillStyle=bg;g.fillRect(0,0,MV.W,MV.H);drawSnow(g,.8,t);
   txt(g,'今日は、ここはやめておきました',MV.W/2,430,44,900,'#fff','center');
   c.skipped.slice(0,3).forEach((s,i)=>{txt(g,s.n,MV.W/2,560+i*150,48,800,'#ffd166','center');txt(g,s.why.replace(/（.*）/,''),MV.W/2,612+i*150,28,500,'#cfe0f5','center')});
@@ -840,7 +840,7 @@ function mvScenes(){
 }
 function mvFrame(g,S,time){let acc=0;for(const s of S){if(time<acc+s.d){const t=time-acc;g.save();s.f(g,t,s.d);g.restore();
   const a=fade(t,s.d);if(a<1){g.fillStyle=`rgba(0,0,0,${1-a})`;g.fillRect(0,0,MV.W,MV.H)}
-  if(DEMO){txt(g,'デモ：雪の値は架空',MV.W-20,44,22,700,'rgba(255,255,255,.9)','right')}return true}acc+=s.d}return false}
+  if(DEMO){txt(g,'デモ：雪の値は架空',MV.W-16,28,22,700,'rgba(255,255,255,.95)','right')}return true}acc+=s.d}return false}
 function mvPlay(record){
  cancelAnimationFrame(MV.raf);const cv=$('mvCanvas');cv.width=MV.W;cv.height=MV.H;const g=cv.getContext('2d');mvFlakes(140);
  const S=mvScenes();const total=S.reduce((a,s)=>a+s.d,0);let rec=null,chunks=[];
