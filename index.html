@@ -64,6 +64,22 @@ header .t{font-size:12px;color:var(--sub)}
 .note{font-size:12px;color:var(--sub);padding:12px 16px}
 /* ルート */
 .leg{padding:14px 16px;border-bottom:1px solid var(--line)}
+.plan{padding:14px 16px;border-bottom:1px solid var(--line)}
+.plan h2{font-size:16px}.plan .lead{font-size:12px;color:var(--sub);margin-top:2px}
+.plan .seg{display:flex;gap:6px;margin:10px 0}
+.plan .seg button{flex:1;border:1px solid var(--line);border-radius:16px;padding:6px 0;font-size:13px}
+.plan .seg button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.course{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer}
+.course.best{border:2px solid var(--fg)}
+.course h3{font-size:15px;display:flex;gap:6px;align-items:center}
+.course .rk{font-size:11px;font-weight:700;background:var(--fg);color:var(--bg);border-radius:8px;padding:1px 7px}
+.course .sum{font-size:12px;color:var(--sub);margin-top:2px}
+.course ol{list-style:none;margin:6px 0 0;padding:0}
+.course li{font-size:13px;padding:3px 0;display:flex;gap:6px;align-items:baseline}
+.course li .tm{font-size:12px;color:var(--sub);min-width:44px}
+.course li.skip{color:var(--sub);text-decoration:line-through}
+.course li .mv{font-size:12px;color:var(--sub)}
+.course .why{font-size:12px;margin-top:4px}
 .leg h3{font-size:16px;display:flex;gap:8px;align-items:center}
 .leg .pill{font-size:12px;font-weight:700}
 .leg .pill.go{color:var(--go)}.leg .pill.care{color:var(--care)}.leg .pill.stop{color:var(--stop)}
@@ -172,6 +188,12 @@ textarea{height:80px;resize:none}
 </section>
 
 <section id="vroute" hidden>
+ <div class="plan" id="plan">
+  <h2>今日のおすすめコース</h2>
+  <p class="lead">いまの雪をもとに、電車・バスで「安全に、いちばん多く」回れるコースを選びます。コースは冬のVlogでよく使われていたルートがもとです。</p>
+  <div class="seg" id="planLen"><button data-h="4">半日（4時間）</button><button data-h="8" class="on">1日（8時間）</button></div>
+  <div id="planOut"><p class="lead">気象庁のデータを読みこみ中…</p></div>
+ </div>
  <div class="rs">
   <h2>ルートを調べる</h2>
   <div class="rsrow"><span class="rl">出発</span><div class="rin"><input id="rFrom" placeholder="出発地（例：福井駅）" autocomplete="off"><div class="mres" id="rFromRes"></div></div><button id="rHere" title="現在地">📍</button></div>
@@ -332,7 +354,7 @@ function initMap(){
   map.addLayer({id:'route-arrows',type:'symbol',source:'route',layout:{'symbol-placement':'line','symbol-spacing':80,'text-field':'▶','text-size':13,'text-rotation-alignment':'map','text-keep-upright':false,'text-allow-overlap':true},paint:{'text-color':['match',['get','m'],'train','#1f4e79','#7b3fa0']}});
   for(const[n,c]of Object.entries(ST2)){const el=document.createElement('div');el.className='mk sm';el.innerHTML=`<div class="pin" style="background:#1f4e79">🚃</div><div class="lb">${n}</div>`;new mapboxgl.Marker({element:el,anchor:'left',offset:[-10,0]}).setLngLat(c).addTo(map)}
   fitAll();
-  drawPins();
+  drawPins();drawCourse(false);
   for(const a of ALTS){
    try{
     const g=await (await fetch('https://api.mapbox.com/geocoding/v5/mapbox.places/'+encodeURIComponent(a.addr)+'.json?country=jp&language=ja&limit=1&access_token='+MAPBOX_TOKEN)).json();
@@ -383,8 +405,82 @@ const LEGS={
   alt:'ぜんぶで約60分＋乗りかえの待ち時間',
   links:[['えちぜん鉄道 運行情報','https://www.echizen-tetudo.co.jp/'],['京福バス 運行情報','https://bus.keifuku.co.jp/']]}};
 const MODE={bus:['🚌','バス'],train:['🚃','電車'],walk:['🚶','徒歩']};
+
+/* ===== 今日のおすすめコース（雪にあわせて安全に・多く回る） =====
+   コースは冬の福井Vlog（日本語8本）でよく通っていた3つのルートがもと。
+   移動時間は電車・バスの目安（分）。雪10cm以上や降雪中は1.3倍、50cm以上は1.6倍で見積もる。 */
+const PC={...COORD,'一乗谷朝倉氏遺跡博物館':[136.2853,36.0042]};SPOTS.forEach(x=>PC[x.name]=x.c);
+const COURSES=[
+ {id:'okuetsu',name:'永平寺・勝山コース',stops:[
+   {n:'永平寺',kind:'out',stay:60,mv:30,how:'バス'},
+   {n:'恐竜博物館',kind:'in',stay:120,mv:60,how:'バス＋えちぜん鉄道＋バス'},
+   {n:'平泉寺白山神社',kind:'out',stay:45,mv:25,how:'バス・タクシー'}],
+  back:{'永平寺':30,'恐竜博物館':70,'平泉寺白山神社':80}},
+ {id:'coast',name:'海と温泉コース',stops:[
+   {n:'丸岡城',kind:'out',stay:45,mv:50,how:'バス'},
+   {n:'東尋坊',kind:'out',stay:60,mv:50,how:'バス'},
+   {n:'越前松島水族館',kind:'in',stay:90,mv:15,how:'バス・徒歩'},
+   {n:'あわら温泉',kind:'in',stay:60,mv:35,how:'バス'}],
+  back:{'丸岡城':50,'東尋坊':60,'越前松島水族館':60,'あわら温泉':40}},
+ {id:'south',name:'歴史とものづくりコース',stops:[
+   {n:'一乗谷朝倉氏遺跡',kind:'out',stay:60,mv:25,how:'JR越美北線＋徒歩',alt:'一乗谷朝倉氏遺跡博物館'},
+   {n:'めがねミュージアム',kind:'in',stay:45,mv:60,how:'電車（福井経由）＋徒歩'},
+   {n:'越前和紙の里',kind:'in',stay:60,mv:40,how:'電車＋バス'}],
+  back:{'一乗谷朝倉氏遺跡':25,'一乗谷朝倉氏遺跡博物館':25,'めがねミュージアム':30,'越前和紙の里':50}}];
+let planH=8,planRes=[],planSel=null;
+function snowFactor(c){return c.snow>=50?1.6:(c.snow>=10||c.falling)?1.3:1}
+function buildCourse(co){
+ const budget=planH*60;let t=0,visit=[],skipped=[],risk=0,prev=null;
+ for(const s of co.stops){
+  let name=s.n,kind=s.kind,c=condAt(PC[name],kind);
+  if(c.st==='stop'){
+   if(s.alt){skipped.push({n:name,why:'雪が多いので屋内の'+s.alt+'に変更'});name=s.alt;kind='in';c=condAt(PC[name],'in')}
+   else{skipped.push({n:name,why:'雪が多く見合わせ（積雪'+c.snow+'cm）'});continue}
+  }
+  const f=Math.max(snowFactor(c),prev?snowFactor(prev):1);
+  const mv=Math.round(s.mv*f),back=Math.round((co.back[name]||60)*snowFactor(c));
+  if(t+mv+s.stay+back>budget){skipped.push({n:name,why:'時間内に戻れないので次回に'});continue}
+  t+=mv;visit.push({n:name,arr:t,stay:s.stay,mv,how:s.how,st:c.st,snow:c.snow,f});t+=s.stay;prev=c;
+  if(c.st==='care')risk++;
+ }
+ const last=visit[visit.length-1];const back=last?Math.round((co.back[last.n]||60)*snowFactor(prev)):0;
+ const total=t+back;
+ return {...co,visit,skipped,risk,total,back,score:visit.length*10-risk*3-skipped.filter(x=>x.why.includes('雪')).length*2};
+}
+function hm(min){const d=9*60+min;return Math.floor(d/60)+':'+String(d%60).padStart(2,'0')}
+function renderPlan(){
+ if(!amap){return}
+ planRes=COURSES.map(buildCourse).sort((a,b)=>b.score-a.score||a.total-b.total);
+ if(!planSel||!planRes.find(x=>x.id===planSel))planSel=planRes[0].id;
+ $('planOut').innerHTML=planRes.map((r,i)=>`<div class="course ${i===0?'best':''}" data-id="${r.id}">
+  <h3>${i===0?'<span class="rk">おすすめ</span>':''}${r.name}</h3>
+  <p class="sum">${r.visit.length}か所・約${Math.floor(r.total/60)}時間${r.total%60?r.total%60+'分':''}（9:00に福井駅を出発した場合）${r.risk?'・足もと注意 '+r.risk+'か所':''}</p>
+  <ol><li><span class="tm">9:00</span>福井駅 出発</li>
+  ${r.visit.map(v=>`<li><span class="tm">${hm(v.arr)}</span><span><span class="dot ${v.st}"></span>${v.n}（${v.stay}分）<span class="mv">　${v.how} 約${v.mv}分${v.f>1?'・雪で遅れを見こみ':''}</span></span></li>`).join('')}
+  ${r.skipped.map(x=>`<li class="skip"><span class="tm"></span>${x.n}</li>`).join('')}
+  <li><span class="tm">${hm(r.total)}</span>福井駅 到着</li></ol>
+  ${r.skipped.length?`<p class="why">${r.skipped.map(x=>x.n+'：'+x.why).join('<br>')}</p>`:''}
+ </div>`).join('')+'<p class="lead" style="margin-top:8px">時間は目安です。乗る前に下の「ルートを調べる」やバス・鉄道の運行情報で時刻を確認してください。</p>';
+ $('planOut').querySelectorAll('.course').forEach(el=>el.onclick=()=>{planSel=el.dataset.id;drawCourse(true)});
+ drawCourse(false);
+}
+function drawCourse(fly){
+ if(!map||!map.isStyleLoaded()||!planRes.length)return;
+ const r=planRes.find(x=>x.id===planSel)||planRes[0];
+ const pts=[COORD['福井駅'],...r.visit.map(v=>PC[v.n]),COORD['福井駅']];
+ const feats=[];for(let i=0;i<pts.length-1;i++){const st=i<r.visit.length?r.visit[i].st:(r.visit[r.visit.length-1]||{}).st||'go';feats.push({type:'Feature',properties:{st},geometry:{type:'LineString',coordinates:[pts[i],pts[i+1]]}})}
+ const data={type:'FeatureCollection',features:feats};
+ if(map.getSource('course'))map.getSource('course').setData(data);
+ else{map.addSource('course',{type:'geojson',data});
+  map.addLayer({id:'course-line',type:'line',source:'course',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','st'],'stop','#c62828','care','#a86200','#1d7f46'],'line-width':6,'line-opacity':.85}});
+  map.addLayer({id:'course-arrow',type:'symbol',source:'course',layout:{'symbol-placement':'line','symbol-spacing':70,'text-field':'▶','text-size':14,'text-keep-upright':false,'text-allow-overlap':true},paint:{'text-color':['match',['get','st'],'stop','#c62828','care','#a86200','#1d7f46']}});}
+ document.querySelectorAll('.course').forEach(el=>el.classList.toggle('best',el.dataset.id===r.id));
+ if(fly){const b=new mapboxgl.LngLatBounds();pts.forEach(x=>b.extend(x));map.fitBounds(b,{padding:60,pitch:45,duration:1500});$('map').scrollIntoView({behavior:'smooth',block:'center'})}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('#planLen button');if(!b)return;planH=+b.dataset.h;document.querySelectorAll('#planLen button').forEach(x=>x.classList.toggle('on',x===b));renderPlan()});
+
 function renderRoute(){
- drawPins();
+ drawPins();renderPlan();
  const snowy=weather.some(w=>w.snow>=10||w.falling);
  $('route').innerHTML=weather.map(r=>{const L=LEGS[r.name];return `<div class="leg"><h3><span class="dot ${r.st}"></span>${r.name}<span class="pill ${r.st}">${word[r.st]}</span></h3>
   <p>積雪 ${r.snow}cm　${r.falling?'いま雪が降っています。':''}${r.msg}</p>
