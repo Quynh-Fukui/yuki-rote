@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>雪の日ルート</title>
+<title>ふくい雪の日ルート</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link href="https://api.mapbox.com/mapbox-gl-js/v3.30.0/mapbox-gl.css" rel="stylesheet">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.30.0/mapbox-gl.js"></script>
@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="雪の日ルート">
+<meta name="apple-mobile-web-app-title" content="ふくい雪の日ルート">
 <style>
 :root{--bg:#fff;--fg:#111;--sub:#777;--line:#e6e6e6;--soft:#f4f4f4;--go:#1d7f46;--care:#a86200;--stop:#c62828}
 @media (prefers-color-scheme:dark){:root{--bg:#101010;--fg:#f2f2f2;--sub:#8a8a8a;--line:#262626;--soft:#1c1c1c;--go:#4cc27e;--care:#f0a63a;--stop:#ff6b6b}}
@@ -227,11 +227,13 @@ textarea{height:80px;resize:none}
 @keyframes cf{to{transform:translateY(420px) rotate(var(--r));opacity:.2}}
 .bcount{letter-spacing:2px}
 .digbtns{display:flex;gap:8px;margin-top:10px}.digbtns .send{flex:1;margin:0}
+.digask{margin-top:10px;padding:10px;border-radius:12px;background:var(--soft);font-size:13px}
+.digask div{display:flex;gap:6px;margin-top:8px}.digask button{flex:1;padding:9px 2px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:13px}
 </style>
 </head>
 <body>
 <header>
- <h1>雪の日ルート</h1>
+ <h1>ふくい雪の日ルート</h1>
  <div class="t">福井駅 → 永平寺 → 恐竜博物館</div>
  <div class="tabs"><button class="on" data-v="feed">いまの声</button><button data-v="route">ルート</button><button data-v="dig">化石さがし</button></div>
 </header>
@@ -252,7 +254,7 @@ textarea{height:80px;resize:none}
   <p class="demo" id="demoBar"></p>
   <div class="seg" id="planLen"><button data-h="4">半日（4時間）</button><button data-h="8" class="on">1日（8時間）</button></div>
   <div id="planOut"><p class="lead">気象庁のデータを読みこみ中…</p></div>
-  <button class="mvbtn" id="openMovie">🎬 このコースを「雪の日ムービー」にする<small>写真と今日の雪の量で、SNS用の縦長動画をつくります</small></button>
+  <button class="mvbtn" id="openMovie" hidden>🎬 このコースを「雪の日ムービー」にする<small>写真と今日の雪の量で、SNS用の縦長動画をつくります</small></button>
  </div>
  <div class="rs">
   <h2>ルートを調べる</h2>
@@ -694,6 +696,13 @@ $('openPost').onclick=()=>{$('sheet').classList.add('open');$('nick').value=stor
 $('close').onclick=()=>$('sheet').classList.remove('open');
 $('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.remove('open')};
 function toast(t){const el=$('toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',2500)}
+async function quickPost(place,state,text){
+ const post={t:Date.now(),p:place,s:state,x:text||'',n:store.get('nick','')};
+ if(FORM_ACTION){const fd=new URLSearchParams();fd.append('entry.'+ENTRY.place,post.p);fd.append('entry.'+ENTRY.state,post.s);if(post.x)fd.append('entry.'+ENTRY.text,post.x);if(post.n)fd.append('entry.'+ENTRY.nick,post.n);
+  try{await fetch(FORM_ACTION,{method:'POST',mode:'no-cors',body:fd})}catch(e){}}
+ else{let m=store.get('mine',[]);m.push(post);m=m.slice(-15);store.set('mine',m)}
+ renderStops();renderFeed();
+}
 $('send').onclick=async()=>{
  const post={t:Date.now(),p:placeVal(),s:pick.s,x:$('txt').value.trim(),n:$('nick').value.trim()};
  store.set('nick',post.n);
@@ -953,21 +962,25 @@ const FOSSIL={
 const RARE=[{k:'ふつう',c:'#8aa4bf',need:.42,brush:34},{k:'レア',c:'#d4a017',need:.55,brush:28},{k:'激レア',c:'#c2185b',need:.65,brush:22}];
 const rareOf=snow=>snow>=50?2:snow>=10?1:0;
 let digBook=store.get('digBook',{});
-function digSpots(){const r=planRes.find(x=>x.id===planSel)||planRes[0];if(!r)return [];return [{n:'福井駅',snow:(weather[0]||{}).snow||0},...r.visit.map(v=>({n:v.n,snow:v.snow||0}))].filter(x=>FOSSIL[x.n])}
+function digSpots(){const r=planRes.find(x=>x.id===planSel)||planRes[0];if(!r)return [];const kindOf=n=>{const st=r.stops.find(x=>x.n===n);return st?st.kind:(n==='福井駅'?'in':'out')};
+ const maxSnow=Math.max(0,...r.visit.map(v=>v.snow||0));
+ return [{n:'福井駅',snow:(weather[0]||{}).snow||0},...r.visit.map(v=>({n:v.n,snow:v.snow||0}))].filter(x=>FOSSIL[x.n]).map(x=>{const k=kindOf(x.n);
+  /* 大雪の日：外の場所はレアまで。激レアは、安全な屋内の場所だけに出る */
+  let lv=rareOf(x.snow);if(maxSnow>=50){lv=k==='in'?2:Math.min(lv,1)}return {...x,kind:k,lv}})}
 function renderDig(){
  const el=$('digBook');if(!el)return;const sp=digSpots();if(!sp.length)return;
  const cc=$('digCourses');if(cc){cc.innerHTML=planRes.map(r=>`<button data-id="${r.id}" class="${r.id===planSel?'on':''}">${esc(r.name.replace('コース',''))}</button>`).join('');cc.querySelectorAll('button').forEach(b=>b.onclick=()=>{planSel=b.dataset.id;drawCourse(false);renderDig()})}
  const got=sp.filter(s=>digBook[s.n]).length;
  el.innerHTML=`<h2>⛏ 雪の下の化石をさがせ</h2><p class="lead">コースの場所に着いたら、雪をほって化石カードを見つけよう。今日の雪が多いほど、レアなカードが出ます。</p>
   <div class="dprog"><span style="width:${got/sp.length*100}%"></span></div><p class="dcount">${got} / ${sp.length} こ${got===sp.length?'　🎉 コンプリート！':''}</p>
-  <div class="dgrid">${sp.map(s=>{const b=digBook[s.n];const rr=RARE[rareOf(s.snow)];return `<button class="dcard ${b?'got':''}" data-n="${esc(s.n)}" data-snow="${s.snow}" style="--rc:${b?RARE[b.r].c:rr.c}">
-   ${b?`<span class="dic">🦴</span><b>${esc(FOSSIL[s.n].f)}</b><small>${RARE[b.r].k}・${esc(s.n)}</small>`:`<span class="dic">❄</span><b>${esc(s.n)}</b><small>積雪${s.snow}cm・${rr.k}</small>`}</button>`}).join('')}</div>
+  <div class="dgrid">${sp.map(s=>{const b=digBook[s.n];const rr=RARE[s.lv];return `<button class="dcard ${b?'got':''}" data-n="${esc(s.n)}" data-snow="${s.snow}" data-lv="${s.lv}" style="--rc:${b?RARE[b.r].c:rr.c}">
+   ${b?`<span class="dic">🦴</span><b>${esc(FOSSIL[s.n].f)}</b><small>${RARE[b.r].k}・${esc(s.n)}</small>`:`<span class="dic">❄</span><b>${esc(s.n)}</b><small>積雪${s.snow}cm・${rr.k}${s.lv===2&&s.kind==='in'?'（屋内）':''}</small>`}</button>`}).join('')}</div>${sp.some(x=>x.lv===2&&x.kind==='in')&&sp.some(x=>x.kind==='out'&&x.snow>=50)?'<p class="note">今日は大雪。激レアは、雪の中を歩かなくていい屋内の場所にあります。</p>':''}
   ${DEMO?'<p class="note">デモでは、場所に行かなくても「着いたことにする」でほれます。</p>':''}`;
- el.querySelectorAll('.dcard').forEach(b=>b.onclick=()=>openDig(b.dataset.n,+b.dataset.snow));
+ el.querySelectorAll('.dcard').forEach(b=>b.onclick=()=>openDig(b.dataset.n,+b.dataset.snow,+b.dataset.lv));
 }
 function near(c,km){return new Promise(res=>{if(!navigator.geolocation)return res(false);navigator.geolocation.getCurrentPosition(p=>{const dx=(p.coords.longitude-c[0])*91,dy=(p.coords.latitude-c[1])*111;res(Math.hypot(dx,dy)<=km)},()=>res(false),{timeout:8000,maximumAge:60000})})}
-async function openDig(n,snow){
- const f=FOSSIL[n];const r=rareOf(snow);const R=RARE[r];
+async function openDig(n,snow,lv){
+ const f=FOSSIL[n];const r=lv??rareOf(snow);const R=RARE[r];
  $('dig').classList.add('on');$('digTitle').textContent=n;
  $('digStage').innerHTML='<canvas id="digCv" width="600" height="600"></canvas>';
  const ok=digBook[n]||DEMO||await near(PC[n]||COORD[n],0.6);
@@ -1012,7 +1025,8 @@ function startDig(n,snow,r){
    const k=bones.filter(q=>q.found).length;say(k<N?`骨を見つけた！あと${N-k}つ！`:'ぜんぶそろった！');
    if(k===N){done=true;setTimeout(()=>{cv.classList.add('gone');st.querySelectorAll('.bone').forEach(x=>x.classList.add('fly'));setTimeout(()=>{$('digCard').classList.add('show');sfx('win');buzz([80,60,120]);confetti()},700)},500);
     digBook[n]={r:Math.max(r,(digBook[n]||{}).r??0),t:Date.now()};store.set('digBook',digBook);renderDig();
-    setTimeout(()=>{say(`${f.f}の化石だ！図鑑に入れたよ`);$('digMsg').innerHTML+=`<div class="digbtns"><button class="send ghost" id="digAgain">もう一度ほる</button><button class="send" id="digNext">図鑑にもどる</button></div>`;$('digAgain').onclick=()=>startDig(n,snow,r);$('digNext').onclick=()=>$('dig').classList.remove('on')},1500)}}});
+    setTimeout(()=>{say(`${f.f}の化石だ！ここの雪、どうだった？`);$('digMsg').innerHTML+=`<div class="digask"><b>ここの雪のようすを、次の人に教えてください（1タップ）</b><div>${['ふつう','足もとすべる','雪が多い'].map(x=>`<button data-st="${x}">${x}</button>`).join('')}</div></div><div class="digbtns"><button class="send ghost" id="digAgain">もう一度ほる</button><button class="send" id="digNext">図鑑にもどる</button></div>`;$('digAgain').onclick=()=>startDig(n,snow,r);$('digNext').onclick=()=>$('dig').classList.remove('on');
+    document.querySelectorAll('.digask button').forEach(bt=>bt.onclick=async()=>{await quickPost(n,bt.dataset.st,'化石さがしのついでに投稿');document.querySelector('.digask').innerHTML='<b>✓ 「いまの声」にのせました。ありがとう！</b>';say('ありがとう！次の人が安心して来られるね')})},1500)}}});
  };
  cv.onmousedown=cv.ontouchstart=e=>{down=true;dig(e)};cv.onmousemove=cv.ontouchmove=dig;
  window.onmouseup=cv.ontouchend=()=>{down=false};

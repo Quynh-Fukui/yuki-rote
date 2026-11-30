@@ -1,6 +1,6 @@
 {
-  "name": "雪の日ルート 福井駅・永平寺・恐竜博物館",
-  "short_name": "雪の日ルート",
+  "name": "ふくい雪の日ルート",
+  "short_name": "ふくい雪の日",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
