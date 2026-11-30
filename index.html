@@ -1009,7 +1009,7 @@ function startDig(n,snow,r){
  /* 骨のかけらを、雪の下にランダムにかくす */
  const bones=[];while(bones.length<N){const p={x:90+Math.random()*420,y:90+Math.random()*420,rot:Math.random()*360,found:false};if(bones.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>150))bones.push(p)}
  st.innerHTML=`<div class="ground"></div>${bones.map((b,i)=>`<span class="bone" id="bone${i}" style="left:${b.x/6}%;top:${b.y/6}%;transform:translate(-50%,-50%) rotate(${b.rot}deg)">🦴</span>`).join('')}<canvas id="digCv" width="600" height="600"></canvas>
-  <div class="treasure" id="digCard" style="--rc:${R.c}"><div class="tr-r">${R.k}</div><div class="tr-ic">🦖</div><div class="tr-n">${esc(f.f)}</div><div class="tr-d">${esc(f.d)}</div><div class="tr-t">📍${esc(n)}：${esc(f.t)}</div></div>`;
+  <div class="treasure" id="digCard" style="--rc:${R.c}"><div class="tr-r">${R.k}</div><div class="tr-ic">${/肉食|小型恐竜/.test(f.d)?'🦖':/恐竜|竜脚/.test(f.d)?'🦕':'🪨'}</div><div class="tr-n">${esc(f.f)}</div><div class="tr-d">${esc(f.d)}</div><div class="tr-t">📍${esc(n)}：${esc(f.t)}</div></div>`;
  drawSnowLayer(snow,true);const cv=$('digCv');const g=cv.getContext('2d');
  const upd=()=>{const k=bones.filter(b=>b.found).length;$('digMsg').innerHTML=`積雪 <b>${snow}cm</b>・雪の厚さ <b style="color:${R.c}">${R.k}</b>　<span class="bcount">${'🦴'.repeat(k)}${'▫️'.repeat(N-k)}</span>`};
  upd();say(`雪の下に骨が${N}つかくれてるよ！ゆびでほってみて`);
