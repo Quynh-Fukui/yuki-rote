@@ -199,7 +199,7 @@ textarea{height:80px;resize:none}
 .dgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .dcard{border:2px dashed var(--rc);border-radius:12px;padding:10px 6px;text-align:center;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:2px}
 .dcard.got{border-style:solid;background:color-mix(in srgb,var(--rc) 12%,var(--bg))}
-.dcard .dic{font-size:26px}.dcard b{font-size:14px}.dcard small{font-size:11px;color:var(--sub)}
+.dcard .dic{font-size:26px}.dcard .dmas{width:40px;height:40px;border-radius:50%}.dcard b{font-size:14px}.dcard small{font-size:11px;color:var(--sub)}
 #dig{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;padding:calc(10px + env(safe-area-inset-top)) 16px 24px;overflow:auto}
 #dig.on{display:block}
 #dig .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
@@ -207,7 +207,7 @@ textarea{height:80px;resize:none}
 #digStage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;transition:opacity .8s}
 #digStage canvas.gone{opacity:0;pointer-events:none}
 .treasure{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px;text-align:center;background:radial-gradient(circle,#fff8e1,#f3e2b8);border:6px solid var(--rc);border-radius:18px;color:#3b2a14}
-.tr-r{font-weight:800;color:var(--rc);font-size:15px}.tr-ic{font-size:64px}.tr-n{font-size:24px;font-weight:900}.tr-d{font-size:13px}.tr-t{font-size:12px;margin-top:8px;background:rgba(255,255,255,.7);padding:6px 10px;border-radius:10px}
+.tr-r{font-weight:800;color:var(--rc);font-size:15px}.tr-mas{width:110px;height:110px;border-radius:50%;border:4px solid var(--rc);background:#fff}.tr-ic{font-size:64px}.tr-n{font-size:24px;font-weight:900}.tr-d{font-size:13px}.tr-t{font-size:12px;margin-top:8px;background:rgba(255,255,255,.7);padding:6px 10px;border-radius:10px}
 #digMsg{text-align:center;font-size:14px;min-height:40px}
 .digguide{display:flex;align-items:center;gap:10px;max-width:360px;margin:0 auto}
 .digguide img{width:56px;height:56px;border-radius:50%;border:3px solid #f28c38;flex:none}
@@ -233,7 +233,7 @@ textarea{height:80px;resize:none}
 </head>
 <body>
 <header>
- <h1>ふくい雪の日ルート</h1>
+ <h1><img src="mascot.png" alt="" style="width:30px;height:30px;border-radius:50%;vertical-align:-6px;margin-right:6px">ふくい雪の日ルート</h1>
  <div class="t">福井駅 → 永平寺 → 恐竜博物館</div>
  <div class="tabs"><button class="on" data-v="feed">いまの声</button><button data-v="route">ルート</button><button data-v="dig">化石さがし</button></div>
 </header>
@@ -310,7 +310,7 @@ textarea{height:80px;resize:none}
 <div class="toast" id="toast"></div>
 <div id="dig">
  <div class="top"><button id="digClose">閉じる</button><b id="digTitle">雪をほる</b><span style="width:40px"></span></div>
- <div class="digguide"><img src="icon-192.png" alt="恐竜"><p id="digSay">雪をほってみよう！</p></div>
+ <div class="digguide"><img src="mascot.png" alt="恐竜"><p id="digSay">雪をほってみよう！</p></div>
  <div id="digStage"></div>
  <p id="digMsg"></p>
  <p class="note">化石カードは、この端末の中に保存されます。カードの恐竜は、福井県で見つかった恐竜です。</p>
@@ -974,7 +974,7 @@ function renderDig(){
  el.innerHTML=`<h2>⛏ 雪の下の化石をさがせ</h2><p class="lead">コースの場所に着いたら、雪をほって化石カードを見つけよう。今日の雪が多いほど、レアなカードが出ます。</p>
   <div class="dprog"><span style="width:${got/sp.length*100}%"></span></div><p class="dcount">${got} / ${sp.length} こ${got===sp.length?'　🎉 コンプリート！':''}</p>
   <div class="dgrid">${sp.map(s=>{const b=digBook[s.n];const rr=RARE[s.lv];return `<button class="dcard ${b?'got':''}" data-n="${esc(s.n)}" data-snow="${s.snow}" data-lv="${s.lv}" style="--rc:${b?RARE[b.r].c:rr.c}">
-   ${b?`<span class="dic">🦴</span><b>${esc(FOSSIL[s.n].f)}</b><small>${RARE[b.r].k}・${esc(s.n)}</small>`:`<span class="dic">❄</span><b>${esc(s.n)}</b><small>積雪${s.snow}cm・${rr.k}${s.lv===2&&s.kind==='in'?'（屋内）':''}</small>`}</button>`}).join('')}</div>${sp.some(x=>x.lv===2&&x.kind==='in')&&sp.some(x=>x.kind==='out'&&x.snow>=50)?'<p class="note">今日は大雪。激レアは、雪の中を歩かなくていい屋内の場所にあります。</p>':''}
+   ${b?`<img class="dmas" src="mascot.png" alt=""><b>${esc(FOSSIL[s.n].f)}</b><small>${RARE[b.r].k}・${esc(s.n)}</small>`:`<span class="dic">❄</span><b>${esc(s.n)}</b><small>積雪${s.snow}cm・${rr.k}${s.lv===2&&s.kind==='in'?'（屋内）':''}</small>`}</button>`}).join('')}</div>${sp.some(x=>x.lv===2&&x.kind==='in')&&sp.some(x=>x.kind==='out'&&x.snow>=50)?'<p class="note">今日は大雪。激レアは、雪の中を歩かなくていい屋内の場所にあります。</p>':''}
   ${DEMO?'<p class="note">デモでは、場所に行かなくても「着いたことにする」でほれます。</p>':''}`;
  el.querySelectorAll('.dcard').forEach(b=>b.onclick=()=>openDig(b.dataset.n,+b.dataset.snow,+b.dataset.lv));
 }
@@ -1009,7 +1009,7 @@ function startDig(n,snow,r){
  /* 骨のかけらを、雪の下にランダムにかくす */
  const bones=[];while(bones.length<N){const p={x:90+Math.random()*420,y:90+Math.random()*420,rot:Math.random()*360,found:false};if(bones.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>150))bones.push(p)}
  st.innerHTML=`<div class="ground"></div>${bones.map((b,i)=>`<span class="bone" id="bone${i}" style="left:${b.x/6}%;top:${b.y/6}%;transform:translate(-50%,-50%) rotate(${b.rot}deg)">🦴</span>`).join('')}<canvas id="digCv" width="600" height="600"></canvas>
-  <div class="treasure" id="digCard" style="--rc:${R.c}"><div class="tr-r">${R.k}</div><div class="tr-ic">${/肉食|小型恐竜/.test(f.d)?'🦖':/恐竜|竜脚/.test(f.d)?'🦕':'🪨'}</div><div class="tr-n">${esc(f.f)}</div><div class="tr-d">${esc(f.d)}</div><div class="tr-t">📍${esc(n)}：${esc(f.t)}</div></div>`;
+  <div class="treasure" id="digCard" style="--rc:${R.c}"><div class="tr-r">${R.k}</div><img class="tr-mas" src="mascot.png" alt="雪の日ルートの恐竜"><div class="tr-n">${esc(f.f)}</div><div class="tr-d">${esc(f.d)}</div><div class="tr-t">📍${esc(n)}：${esc(f.t)}</div></div>`;
  drawSnowLayer(snow,true);const cv=$('digCv');const g=cv.getContext('2d');
  const upd=()=>{const k=bones.filter(b=>b.found).length;$('digMsg').innerHTML=`積雪 <b>${snow}cm</b>・雪の厚さ <b style="color:${R.c}">${R.k}</b>　<span class="bcount">${'🦴'.repeat(k)}${'▫️'.repeat(N-k)}</span>`};
  upd();say(`雪の下に骨が${N}つかくれてるよ！ゆびでほってみて`);
