@@ -1016,7 +1016,7 @@ function startDig(n,snow,r){
  let down=false,done=false,cnt=0,lastHint=0;
  const pos=e=>{const bb=cv.getBoundingClientRect();const p=e.touches?e.touches[0]:e;return [(p.clientX-bb.left)*600/bb.width,(p.clientY-bb.top)*600/bb.height]};
  const cleared=(x,y,rad)=>{const d=g.getImageData(Math.max(0,x-rad),Math.max(0,y-rad),rad*2,rad*2).data;let c=0,t=0;for(let i=3;i<d.length;i+=16){t++;if(d[i]<40)c++}return c/t};
- const dig=e=>{if(!down||done)return;e.preventDefault();const [x,y]=pos(e);g.globalCompositeOperation='destination-out';g.beginPath();g.arc(x,y,R.brush,0,7);g.fill();
+ const dig=e=>{if(!down||done)return;e.preventDefault();const [x,y]=pos(e);g.globalCompositeOperation='destination-out';g.fillStyle='#000';g.beginPath();g.arc(x,y,R.brush,0,7);g.fill();
   if(++cnt%4===0){sfx('dig');spray(x,y)}
   /* 近いかどうかを恐竜が教える */
   const left=bones.filter(b=>!b.found);if(left.length&&Date.now()-lastHint>900){const dmin=Math.min(...left.map(b=>Math.hypot(b.x-x,b.y-y)));lastHint=Date.now();say(dmin<70?'すぐそこ！もう少し！':dmin<150?'あったかい…近いぞ！':'うーん、ここじゃないかも')}
