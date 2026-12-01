@@ -229,13 +229,16 @@ textarea{height:80px;resize:none}
 .digbtns{display:flex;gap:8px;margin-top:10px}.digbtns .send{flex:1;margin:0}
 .digask{margin-top:10px;padding:10px;border-radius:12px;background:var(--soft);font-size:13px}
 .digask div{display:flex;gap:6px;margin-top:8px}.digask button{flex:1;padding:9px 2px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:13px}
+.tr-guide{position:absolute;right:10px;bottom:10px;width:46px;height:46px;border-radius:50%;border:3px solid var(--rc)}
+.bonus{display:flex;align-items:center;gap:10px;margin:4px 0 10px;padding:10px;border-radius:12px;border:2px solid #c2185b;background:color-mix(in srgb,#c2185b 8%,var(--bg))}
+.bonus span{font-size:34px}.bonus b{display:block;font-size:14px}.bonus small{font-size:12px;color:var(--sub)}.bonus img{width:40px;height:40px;border-radius:50%;margin-left:auto}
 </style>
 </head>
 <body>
 <header>
  <h1><img src="mascot.png" alt="" style="width:30px;height:30px;border-radius:50%;vertical-align:-6px;margin-right:6px">ふくい雪の日ルート</h1>
  <div class="t">福井駅 → 永平寺 → 恐竜博物館</div>
- <div class="tabs"><button class="on" data-v="feed">いまの声</button><button data-v="route">ルート</button><button data-v="dig">化石さがし</button></div>
+ <div class="tabs"><button class="on" data-v="feed">いまの声</button><button data-v="route">ルート</button><button data-v="dig">たからさがし</button></div>
 </header>
 
 <section id="vfeed">
@@ -288,7 +291,7 @@ textarea{height:80px;resize:none}
  <button class="on" data-v="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>いまの声</button>
  <button class="plus" id="openPost"><span>＋</span>投稿</button>
  <button data-v="route"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v4a4 4 0 0 0 4 4h4a4 4 0 0 1 4 4"/></svg>ルート</button>
- <button data-v="dig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4l6 6"/><path d="M17 7l-9 9"/><path d="M5 13l6 6-3 2-5-5z"/></svg>化石さがし</button>
+ <button data-v="dig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4l6 6"/><path d="M17 7l-9 9"/><path d="M5 13l6 6-3 2-5-5z"/></svg>たからさがし</button>
 </div></nav>
 
 <div class="sheet" id="sheet"><div class="panel">
@@ -313,7 +316,7 @@ textarea{height:80px;resize:none}
  <div class="digguide"><img src="mascot.png" alt="恐竜"><p id="digSay">雪をほってみよう！</p></div>
  <div id="digStage"></div>
  <p id="digMsg"></p>
- <p class="note">化石カードは、この端末の中に保存されます。カードの恐竜は、福井県で見つかった恐竜です。</p>
+ <p class="note">カードは、この端末の中に保存されます。案内役はアプリの恐竜です。</p>
 </div>
 <div id="movie">
  <div class="top"><button id="mvClose">閉じる</button><b>雪の日ムービー</b><span style="width:40px"></span></div>
@@ -943,22 +946,24 @@ function mvDone(blob,ext,total){const url=URL.createObjectURL(blob);const fn='yu
  $('mvRec').disabled=false;mvPlay(false)}
 $('openMovie').onclick=openMovie;$('mvClose').onclick=closeMovie;$('mvRec').onclick=mvEncode;
 
-/* ===== 雪の下の化石をさがせ（デモ） =====
- コースの場所に着いたら、画面の雪をゆびでほって、化石カードを見つける。
+/* ===== 雪の下のたからさがし（デモ） =====
+ コースの場所に着いたら、画面の雪をゆびでほって、その土地の「たから」のカードを見つける。
  その日の積雪が多いほど雪が厚く、レアなカードになる。 */
+/* 場所ごとの「雪の下のたから」：その土地の文化や名物。恐竜博物館だけは化石 */
 const FOSSIL={
- '福井駅':{f:'フクイラプトル',d:'福井で見つかった肉食恐竜',t:'駅前の恐竜広場では、動いて鳴く恐竜が迎えてくれる'},
- '永平寺':{f:'フクイサウルス',d:'福井で見つかった草食恐竜',t:'永平寺は1244年に道元がひらいた禅の修行の寺'},
- '恐竜博物館':{f:'フクイティタン',d:'福井で見つかった大型の竜脚類',t:'勝山市は、日本で見つかる恐竜化石の大産地'},
- '平泉寺白山神社':{f:'コシサウルス',d:'勝山で見つかった草食恐竜',t:'平泉寺は苔の名所。冬は苔が雪の下でねむる'},
- '一乗谷朝倉氏遺跡':{f:'フクイベナートル',d:'羽毛があったと考えられる小型恐竜',t:'戦国大名・朝倉氏の城下町のあと'},
- '一乗谷朝倉氏遺跡博物館':{f:'フクイベナートル',d:'羽毛があったと考えられる小型恐竜',t:'戦国時代の町のようすを、屋内で見られる'},
- '丸岡城':{f:'アンモナイト',d:'うずまきの貝の化石',t:'丸岡城の天守は、江戸時代から残る「現存天守」のひとつ'},
- '東尋坊':{f:'三葉虫',d:'大昔の海の生きもの',t:'東尋坊の岩の柱は「柱状節理」という'},
- '越前松島水族館':{f:'サメの歯',d:'大昔のサメの歯の化石',t:'冬の日本海を見ながら、館内であたたかく過ごせる'},
- 'あわら温泉':{f:'木の葉の化石',d:'大昔の森の葉っぱ',t:'雪見の露天風呂が楽しめる温泉街'},
- 'めがねミュージアム':{f:'恐竜の足あと',d:'歩いたあとが石に残ったもの',t:'鯖江は、日本のめがねフレームの大産地'},
- '越前和紙の里':{f:'貝の化石',d:'大昔の海の貝',t:'越前和紙は1500年の歴史があるといわれる'}};
+ '福井駅':{i:'🦀',f:'越前がに',d:'冬の福井の味。漁は11月から3月まで',t:'駅前の恐竜広場では、動いて鳴く恐竜が迎えてくれる'},
+ '永平寺':{i:'🥢',f:'ごま豆腐',d:'禅の寺で受けつがれてきた精進料理',t:'永平寺は1244年に道元がひらいた禅の修行の寺'},
+ '恐竜博物館':{i:'🦴',f:'フクイティタンの化石',d:'福井で見つかった大型の草食恐竜',t:'勝山市は、日本で見つかる恐竜化石の大産地'},
+ '平泉寺白山神社':{i:'🌿',f:'苔（こけ）',d:'冬のあいだ、苔は雪の下でねむる',t:'平泉寺は、境内一面の苔で知られる神社'},
+ '一乗谷朝倉氏遺跡':{i:'☗',f:'将棋の駒',d:'戦国時代の将棋の駒が、ここで見つかった',t:'戦国大名・朝倉氏の城下町のあと'},
+ '一乗谷朝倉氏遺跡博物館':{i:'☗',f:'将棋の駒',d:'戦国時代の将棋の駒が、一乗谷で見つかった',t:'戦国時代の町のようすを、屋内で見られる'},
+ '丸岡城':{i:'✉️',f:'一筆啓上',d:'「一筆啓上 火の用心…」の短い手紙で有名',t:'丸岡城の天守は、江戸時代から残る「現存天守」のひとつ'},
+ '東尋坊':{i:'🪨',f:'柱状節理の石',d:'六角形の柱のような岩がならぶ',t:'日本海に面した、高さ約25mの断崖'},
+ '越前松島水族館':{i:'🐟',f:'日本海の魚',d:'福井の海の生きものに会える',t:'冬の日本海を見ながら、館内であたたかく過ごせる'},
+ 'あわら温泉':{i:'♨️',f:'あわらの湯',d:'明治時代、田んぼの井戸からお湯が出て始まった',t:'雪見の露天風呂が楽しめる温泉街'},
+ 'めがねミュージアム':{i:'👓',f:'めがね',d:'鯖江は、日本のめがねフレームの大産地',t:'めがね作りの歴史と体験ができる'},
+ '越前和紙の里':{i:'📜',f:'越前和紙',d:'1500年の歴史があるといわれる和紙',t:'紙すきの体験ができる'}};
+const BONUS={i:'🍵',f:'冬の水ようかん',d:'福井では、水ようかんは冬の味。こたつで食べる家が多い'};
 const RARE=[{k:'ふつう',c:'#8aa4bf',need:.42,brush:34},{k:'レア',c:'#d4a017',need:.55,brush:28},{k:'激レア',c:'#c2185b',need:.65,brush:22}];
 const rareOf=snow=>snow>=50?2:snow>=10?1:0;
 let digBook=store.get('digBook',{});
@@ -971,10 +976,10 @@ function renderDig(){
  const el=$('digBook');if(!el)return;const sp=digSpots();if(!sp.length)return;
  const cc=$('digCourses');if(cc){cc.innerHTML=planRes.map(r=>`<button data-id="${r.id}" class="${r.id===planSel?'on':''}">${esc(r.name.replace('コース',''))}</button>`).join('');cc.querySelectorAll('button').forEach(b=>b.onclick=()=>{planSel=b.dataset.id;drawCourse(false);renderDig()})}
  const got=sp.filter(s=>digBook[s.n]).length;
- el.innerHTML=`<h2>⛏ 雪の下の化石をさがせ</h2><p class="lead">コースの場所に着いたら、雪をほって化石カードを見つけよう。今日の雪が多いほど、レアなカードが出ます。</p>
-  <div class="dprog"><span style="width:${got/sp.length*100}%"></span></div><p class="dcount">${got} / ${sp.length} こ${got===sp.length?'　🎉 コンプリート！':''}</p>
+ el.innerHTML=`<h2>⛏ 雪の下のたからさがし</h2><p class="lead">コースの場所に着いたら、雪をほって、その土地の「たから」を見つけよう。今日の雪が多いほど、レアなカードが出ます。</p>
+  <div class="dprog"><span style="width:${got/sp.length*100}%"></span></div><p class="dcount">${got} / ${sp.length} こ${got===sp.length?'　🎉 コンプリート！':'　ぜんぶ集めると、ごほうびカード'}</p>${got===sp.length?`<div class="bonus"><span>${BONUS.i}</span><div><b>ごほうび：${BONUS.f}</b><small>${BONUS.d}</small></div><img src="mascot.png" alt=""></div>`:''}
   <div class="dgrid">${sp.map(s=>{const b=digBook[s.n];const rr=RARE[s.lv];return `<button class="dcard ${b?'got':''}" data-n="${esc(s.n)}" data-snow="${s.snow}" data-lv="${s.lv}" style="--rc:${b?RARE[b.r].c:rr.c}">
-   ${b?`<img class="dmas" src="mascot.png" alt=""><b>${esc(FOSSIL[s.n].f)}</b><small>${RARE[b.r].k}・${esc(s.n)}</small>`:`<span class="dic">❄</span><b>${esc(s.n)}</b><small>積雪${s.snow}cm・${rr.k}${s.lv===2&&s.kind==='in'?'（屋内）':''}</small>`}</button>`}).join('')}</div>${sp.some(x=>x.lv===2&&x.kind==='in')&&sp.some(x=>x.kind==='out'&&x.snow>=50)?'<p class="note">今日は大雪。激レアは、雪の中を歩かなくていい屋内の場所にあります。</p>':''}
+   ${b?`<span class="dic">${FOSSIL[s.n].i}</span><b>${esc(FOSSIL[s.n].f)}</b><small>${RARE[b.r].k}・${esc(s.n)}</small>`:`<span class="dic">❄</span><b>${esc(s.n)}</b><small>積雪${s.snow}cm・${rr.k}${s.lv===2&&s.kind==='in'?'（屋内）':''}</small>`}</button>`}).join('')}</div>${sp.some(x=>x.lv===2&&x.kind==='in')&&sp.some(x=>x.kind==='out'&&x.snow>=50)?'<p class="note">今日は大雪。激レアは、雪の中を歩かなくていい屋内の場所にあります。</p>':''}
   ${DEMO?'<p class="note">デモでは、場所に行かなくても「着いたことにする」でほれます。</p>':''}`;
  el.querySelectorAll('.dcard').forEach(b=>b.onclick=()=>openDig(b.dataset.n,+b.dataset.snow,+b.dataset.lv));
 }
@@ -1006,13 +1011,13 @@ function say(t){const b=$('digSay');if(b){b.textContent=t;b.classList.remove('po
 function spray(x,y){const st=$('digStage');if(!st||st.querySelectorAll('.flake').length>40)return;for(let i=0;i<3;i++){const e=document.createElement('i');e.className='flake';const b=st.getBoundingClientRect();e.style.left=(x*b.width/600)+'px';e.style.top=(y*b.height/600)+'px';e.style.setProperty('--dx',(Math.random()*80-40)+'px');e.style.setProperty('--dy',(-30-Math.random()*50)+'px');st.appendChild(e);setTimeout(()=>e.remove(),600)}}
 function startDig(n,snow,r){
  const R=RARE[r];const f=FOSSIL[n];const st=$('digStage');const N=3+(r===2?1:0);
- /* 骨のかけらを、雪の下にランダムにかくす */
+ /* たからのかけらを、雪の下にランダムにかくす */
  const bones=[];while(bones.length<N){const p={x:90+Math.random()*420,y:90+Math.random()*420,rot:Math.random()*360,found:false};if(bones.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>150))bones.push(p)}
- st.innerHTML=`<div class="ground"></div>${bones.map((b,i)=>`<span class="bone" id="bone${i}" style="left:${b.x/6}%;top:${b.y/6}%;transform:translate(-50%,-50%) rotate(${b.rot}deg)">🦴</span>`).join('')}<canvas id="digCv" width="600" height="600"></canvas>
-  <div class="treasure" id="digCard" style="--rc:${R.c}"><div class="tr-r">${R.k}</div><img class="tr-mas" src="mascot.png" alt="雪の日ルートの恐竜"><div class="tr-n">${esc(f.f)}</div><div class="tr-d">${esc(f.d)}</div><div class="tr-t">📍${esc(n)}：${esc(f.t)}</div></div>`;
+ st.innerHTML=`<div class="ground"></div>${bones.map((b,i)=>`<span class="bone" id="bone${i}" style="left:${b.x/6}%;top:${b.y/6}%;transform:translate(-50%,-50%) rotate(${b.rot}deg)">${f.i}</span>`).join('')}<canvas id="digCv" width="600" height="600"></canvas>
+  <div class="treasure" id="digCard" style="--rc:${R.c}"><div class="tr-r">${R.k}</div><div class="tr-ic">${f.i}</div><div class="tr-n">${esc(f.f)}</div><div class="tr-d">${esc(f.d)}</div><div class="tr-t">📍${esc(n)}：${esc(f.t)}</div><img class="tr-guide" src="mascot.png" alt=""></div>`;
  drawSnowLayer(snow,true);const cv=$('digCv');const g=cv.getContext('2d');
- const upd=()=>{const k=bones.filter(b=>b.found).length;$('digMsg').innerHTML=`積雪 <b>${snow}cm</b>・雪の厚さ <b style="color:${R.c}">${R.k}</b>　<span class="bcount">${'🦴'.repeat(k)}${'▫️'.repeat(N-k)}</span>`};
- upd();say(`雪の下に骨が${N}つかくれてるよ！ゆびでほってみて`);
+ const upd=()=>{const k=bones.filter(b=>b.found).length;$('digMsg').innerHTML=`積雪 <b>${snow}cm</b>・雪の厚さ <b style="color:${R.c}">${R.k}</b>　<span class="bcount">${f.i.repeat(k)}${'▫️'.repeat(N-k)}</span>`};
+ upd();say(`雪の下に「${f.f}」のかけらが${N}つ！ゆびでほってみて`);
  let down=false,done=false,cnt=0,lastHint=0;
  const pos=e=>{const bb=cv.getBoundingClientRect();const p=e.touches?e.touches[0]:e;return [(p.clientX-bb.left)*600/bb.width,(p.clientY-bb.top)*600/bb.height]};
  const cleared=(x,y,rad)=>{const d=g.getImageData(Math.max(0,x-rad),Math.max(0,y-rad),rad*2,rad*2).data;let c=0,t=0;for(let i=3;i<d.length;i+=16){t++;if(d[i]<40)c++}return c/t};
@@ -1020,13 +1025,13 @@ function startDig(n,snow,r){
   if(++cnt%4===0){sfx('dig');spray(x,y)}
   /* 近いかどうかを恐竜が教える */
   const left=bones.filter(b=>!b.found);if(left.length&&Date.now()-lastHint>900){const dmin=Math.min(...left.map(b=>Math.hypot(b.x-x,b.y-y)));lastHint=Date.now();say(dmin<70?'すぐそこ！もう少し！':dmin<150?'あったかい…近いぞ！':'うーん、ここじゃないかも')}
-  /* 骨が出てきたか */
+  /* かけらが出てきたか */
   bones.forEach((b,i)=>{if(!b.found&&cleared(b.x,b.y,28)>.55){b.found=true;const el=$('bone'+i);el.classList.add('found');sfx('found');buzz(60);upd();
-   const k=bones.filter(q=>q.found).length;say(k<N?`骨を見つけた！あと${N-k}つ！`:'ぜんぶそろった！');
+   const k=bones.filter(q=>q.found).length;say(k<N?`かけらを見つけた！あと${N-k}つ！`:'ぜんぶそろった！');
    if(k===N){done=true;setTimeout(()=>{cv.classList.add('gone');st.querySelectorAll('.bone').forEach(x=>x.classList.add('fly'));setTimeout(()=>{$('digCard').classList.add('show');sfx('win');buzz([80,60,120]);confetti()},700)},500);
     digBook[n]={r:Math.max(r,(digBook[n]||{}).r??0),t:Date.now()};store.set('digBook',digBook);renderDig();
-    setTimeout(()=>{say(`${f.f}の化石だ！ここの雪、どうだった？`);$('digMsg').innerHTML+=`<div class="digask"><b>ここの雪のようすを、次の人に教えてください（1タップ）</b><div>${['ふつう','足もとすべる','雪が多い'].map(x=>`<button data-st="${x}">${x}</button>`).join('')}</div></div><div class="digbtns"><button class="send ghost" id="digAgain">もう一度ほる</button><button class="send" id="digNext">図鑑にもどる</button></div>`;$('digAgain').onclick=()=>startDig(n,snow,r);$('digNext').onclick=()=>$('dig').classList.remove('on');
-    document.querySelectorAll('.digask button').forEach(bt=>bt.onclick=async()=>{await quickPost(n,bt.dataset.st,'化石さがしのついでに投稿');document.querySelector('.digask').innerHTML='<b>✓ 「いまの声」にのせました。ありがとう！</b>';say('ありがとう！次の人が安心して来られるね')})},1500)}}});
+    setTimeout(()=>{say(`「${f.f}」を見つけた！ここの雪、どうだった？`);$('digMsg').innerHTML+=`<div class="digask"><b>ここの雪のようすを、次の人に教えてください（1タップ）</b><div>${['ふつう','足もとすべる','雪が多い'].map(x=>`<button data-st="${x}">${x}</button>`).join('')}</div></div><div class="digbtns"><button class="send ghost" id="digAgain">もう一度ほる</button><button class="send" id="digNext">図鑑にもどる</button></div>`;$('digAgain').onclick=()=>startDig(n,snow,r);$('digNext').onclick=()=>$('dig').classList.remove('on');
+    document.querySelectorAll('.digask button').forEach(bt=>bt.onclick=async()=>{await quickPost(n,bt.dataset.st,'たからさがしのついでに投稿');document.querySelector('.digask').innerHTML='<b>✓ 「いまの声」にのせました。ありがとう！</b>';say('ありがとう！次の人が安心して来られるね')})},1500)}}});
  };
  cv.onmousedown=cv.ontouchstart=e=>{down=true;dig(e)};cv.onmousemove=cv.ontouchmove=dig;
  window.onmouseup=cv.ontouchend=()=>{down=false};
