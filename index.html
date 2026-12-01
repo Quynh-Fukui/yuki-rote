@@ -77,6 +77,8 @@ header .t{font-size:12px;color:var(--sub)}
 .course.best{border:2px solid var(--fg)}
 .course h3{font-size:15px;display:flex;gap:6px;align-items:center}
 .course .rk{font-size:11px;font-weight:700;background:var(--fg);color:var(--bg);border-radius:8px;padding:1px 7px}
+.course .mk{margin-left:auto;font-size:12px;font-weight:800;border:1px solid var(--line);border-radius:8px;padding:1px 7px;white-space:nowrap}.course .mk0{color:#c62828;border-color:#c62828}.course .mk1{color:#a86200;border-color:#a86200}
+.course .cwhy{font-size:12px;margin-top:3px}
 .course .sum{font-size:12px;color:var(--sub);margin-top:2px}
 .course ol{list-style:none;margin:6px 0 0;padding:0}
 .course li{font-size:13px;padding:3px 0;display:flex;gap:6px;align-items:baseline}
@@ -414,10 +416,10 @@ async function loadWeather(){
  amap=map;
  if(DEMO){/* デモ：大雪の日（架空の値）。奥越に大雪、福井市は雪が降っている */
   const set=(k,o)=>{amap[k]=Object.assign({},amap[k]||{},o)};
-  if(DEMOV==='light'){/* ほどよい雪の日：どこも回れるが注意 */
-   set('57121',{snow:[25,0],temp:[-0.8,0],precipitation1h:[1,0]});
-   set('57082',{temp:[-0.6,0],precipitation1h:[1,0]});
-   set('57066',{snow:[8,0],temp:[0.8,0],precipitation1h:[0.5,0]});
+  if(DEMOV==='light'){/* 雪の少ない日：どこも回れるが注意 */
+   set('57121',{snow:[8,0],temp:[1.8,0],precipitation1h:[0,0]});
+   set('57082',{temp:[2.0,0],precipitation1h:[0,0]});
+   set('57066',{snow:[3,0],temp:[3.2,0],precipitation1h:[0,0]});
   }else{
   set('57121',{snow:[55,0],temp:[-1.5,0],precipitation1h:[2,0]});
   set('57082',{temp:[-1.2,0],precipitation1h:[2,0]});
@@ -545,32 +547,36 @@ function drawAcc(){
  map.on('click','acc-pt',e=>{new mapboxgl.Popup({offset:8}).setLngLat(e.lngLat).setHTML(`<div class="pop"><b>雪道の事故</b><br>${e.features[0].properties.t}<br><small>警察庁 交通事故オープンデータ</small></div>`).addTo(map)});
 }
 function toggleAcc(){accOn=!accOn;['acc-heat','acc-pt'].forEach(id=>map&&map.getLayer(id)&&map.setLayoutProperty(id,'visibility',accOn?'visible':'none'))}
-const PC={...COORD,'一乗谷朝倉氏遺跡博物館':[136.2853,36.0042]};SPOTS.forEach(x=>PC[x.name]=x.c);
+const PC={...COORD,'一乗谷朝倉氏遺跡博物館':[136.2853,36.0042],'越前大野の城下町':[136.4925,35.9800]};SPOTS.forEach(x=>PC[x.name]=x.c);
 const COURSES=[
- {id:'okuetsu',name:'永平寺・勝山コース',stops:[
+ {id:'A',short:'A つなぐ',name:'A つなぐ：永平寺・勝山',why:'冬の旅37本では、永平寺→勝山は車の人だけ。電車とバスでつなぐ',mx:['◎','○','△'],stops:[
    {n:'永平寺',kind:'out',stay:60,mv:30,how:'バス'},
    {n:'恐竜博物館',kind:'in',stay:120,mv:60,how:'バス＋えちぜん鉄道＋バス'},
    {n:'平泉寺白山神社',kind:'out',stay:45,mv:25,how:'バス・タクシー'}],
   back:{'永平寺':30,'恐竜博物館':70,'平泉寺白山神社':80}},
- {id:'coast',name:'海と温泉コース',stops:[
-   {n:'丸岡城',kind:'out',stay:45,mv:50,how:'バス'},
-   {n:'東尋坊',kind:'out',stay:60,mv:50,how:'バス'},
-   {n:'越前松島水族館',kind:'in',stay:90,mv:15,how:'バス・徒歩'},
-   {n:'あわら温泉',kind:'in',stay:60,mv:35,how:'バス'}],
-  back:{'丸岡城':50,'東尋坊':60,'越前松島水族館':60,'あわら温泉':40}},
- {id:'south',name:'歴史とものづくりコース',stops:[
-   {n:'一乗谷朝倉氏遺跡',kind:'out',stay:60,mv:25,how:'JR越美北線＋徒歩',alt:'一乗谷朝倉氏遺跡博物館'},
-   {n:'めがねミュージアム',kind:'in',stay:45,mv:60,how:'電車（福井経由）＋徒歩'},
-   {n:'越前和紙の里',kind:'in',stay:60,mv:40,how:'電車＋バス'}],
-  back:{'一乗谷朝倉氏遺跡':25,'一乗谷朝倉氏遺跡博物館':25,'めがねミュージアム':30,'越前和紙の里':50}}];
+ {id:'B',short:'B 屋内',name:'B 屋内：博物館めぐり',why:'大雪の日も、雪の中を歩かずに回れる',mx:['○','◎','◎'],stops:[
+   {n:'一乗谷朝倉氏遺跡博物館',kind:'in',stay:75,mv:30,how:'バス'},
+   {n:'恐竜博物館',kind:'in',stay:120,mv:90,how:'バス（福井駅へ）＋えちぜん鉄道＋バス'}],
+  back:{'一乗谷朝倉氏遺跡博物館':30,'恐竜博物館':70}},
+ {id:'C',short:'C 海',name:'C 海：あわら・東尋坊',why:'人気の海側。風が強い日は東尋坊の遊覧船が止まることも',mx:['◎','○','△'],stops:[
+   {n:'あわら温泉',kind:'in',stay:60,mv:40,how:'えちぜん鉄道'},
+   {n:'東尋坊',kind:'out',stay:60,mv:30,how:'バス'},
+   {n:'越前松島水族館',kind:'in',stay:90,mv:15,how:'バス・徒歩'}],
+  back:{'あわら温泉':40,'東尋坊':55,'越前松島水族館':55}},
+ {id:'D',short:'D 城下町',name:'D 城下町：一乗谷・越前大野',why:'冬の旅ではほとんど行かれていない場所。JRは1日8本なので時刻を確認',mx:['◎','△','×'],stops:[
+   {n:'一乗谷朝倉氏遺跡',kind:'out',stay:60,mv:20,how:'JR越美北線＋徒歩',alt:'一乗谷朝倉氏遺跡博物館'},
+   {n:'越前大野の城下町',kind:'out',stay:90,mv:40,how:'JR越美北線（1日8本）'}],
+  back:{'一乗谷朝倉氏遺跡':25,'一乗谷朝倉氏遺跡博物館':25,'越前大野の城下町':60}}];
+const MXR={'◎':3,'○':2,'△':1,'×':0},MXW={'◎':'おすすめ','○':'行ける','△':'注意','×':'さける'};
 let planH=8,planRes=[],planSel=null;
 document.addEventListener('DOMContentLoaded',()=>{const d=document.getElementById('demoBar');if(!d)return;
- if(DEMO){d.className='demo on';d.innerHTML=`デモ表示：${DEMOV==='light'?'ほどよい雪の日':'大雪の日'}（雪の値は架空です）　<a href="./">いまの天気に戻す</a>　<a href="?demo=${DEMOV==='light'?'snow':'light'}">${DEMOV==='light'?'大雪の日':'ほどよい雪の日'}を見る</a>`}
- else d.innerHTML='<a href="?demo=light">デモ：ほどよい雪の日</a>　<a href="?demo=snow">デモ：大雪の日</a>'});
+ if(DEMO){d.className='demo on';d.innerHTML=`デモ表示：${DEMOV==='light'?'雪の少ない日':'大雪の日'}（雪の値は架空です）　<a href="./">いまの天気に戻す</a>　<a href="?demo=${DEMOV==='light'?'snow':'light'}">${DEMOV==='light'?'大雪の日':'雪の少ない日'}を見る</a>`}
+ else d.innerHTML='<a href="?demo=light">デモ：雪の少ない日</a>　<a href="?demo=snow">デモ：大雪の日</a>'});
 function condFor(name,kind){const s=STOPS.find(x=>x.name===name);return s?condAt(COORD[name],kind,s.st,s.snowSt):condAt(PC[name],kind)}
 function snowFactor(c){return c.snow>=50?1.6:(c.snow>=10||c.falling)?1.3:1}
 function buildCourse(co){
  const budget=planH*60;let t=0,visit=[],skipped=[],risk=0,prev=null;
+ const maxSnow=Math.max(0,...co.stops.map(s=>condFor(s.n,s.kind).snow||0));const cls=maxSnow>=50?2:maxSnow>=10?1:0;const mark=co.mx[cls];
  for(const s of co.stops){
   let name=s.n,kind=s.kind,c=condFor(name,kind);
   if(c.st==='stop'){
@@ -587,15 +593,16 @@ function buildCourse(co){
  }
  const last=visit[visit.length-1];const back=last?Math.round((co.back[last.n]||60)*snowFactor(prev)):0;
  const total=t+back;
- return {...co,visit,skipped,risk,total,back,score:visit.length*10-risk*3-skipped.filter(x=>x.why.includes('雪')).length*2};
+ return {...co,maxSnow,cls,mark,visit,skipped,risk,total,back,score:visit.length*10-risk*3-skipped.filter(x=>x.why.includes('雪')).length*2};
 }
 function hm(min){const d=9*60+min;return Math.floor(d/60)+':'+String(d%60).padStart(2,'0')}
 function renderPlan(){
  if(!amap){return}
- planRes=COURSES.map(buildCourse).sort((a,b)=>b.score-a.score||a.total-b.total);
+ planRes=COURSES.map(buildCourse).sort((a,b)=>MXR[b.mark]-MXR[a.mark]||b.score-a.score||a.total-b.total);
  if(!planSel||!planRes.find(x=>x.id===planSel))planSel=planRes[0].id;
  $('planOut').innerHTML=planRes.map((r,i)=>`<div class="course ${i===0?'best':''}" data-id="${r.id}">
-  <h3>${i===0?'<span class="rk">おすすめ</span>':''}${r.name}</h3>
+  <h3>${i===0?'<span class="rk">今日のおすすめ</span>':''}${r.name}<span class="mk mk${MXR[r.mark]}">${r.mark} ${MXW[r.mark]}</span></h3>
+  <p class="cwhy">今日の雪：最大${r.maxSnow}cm（${['少ない','10〜49cm','50cm以上'][r.cls]}）。${esc(r.why)}</p>
   <p class="sum">${r.visit.length}か所・約${Math.floor(r.total/60)}時間${r.total%60?r.total%60+'分':''}（9:00に福井駅を出発した場合）${r.risk?'・注意 '+r.risk+'件':''}</p>
   <ol><li><span class="tm">9:00</span>福井駅 出発</li>
   ${r.visit.map(v=>`<li><span class="tm">${hm(v.arr)}</span><span><span class="dot ${v.st}"></span>${v.n}（${v.stay}分）<span class="mv">　${v.how} 約${v.mv}分${v.f>1?'・雪で遅れを見こみ':''}</span>${v.ac&&v.ac.n?`<span class="acc ${v.snowyNow?'hot':''}">⚠ この区間の近くで、過去の冬に雪道の事故 ${v.ac.n}件${v.ac.ped?`（歩行者 ${v.ac.ped}件）`:''}${v.snowyNow?'。今日は雪なので特に注意':''}</span>`:''}</span></li>`).join('')}
@@ -977,6 +984,7 @@ const FOSSIL={
  '越前松島水族館':{i:'🐟',f:'日本海の魚',d:'福井の海の生きものに会える',t:'冬の日本海を見ながら、館内であたたかく過ごせる'},
  'あわら温泉':{i:'♨️',f:'あわらの湯',d:'明治時代、田んぼの井戸からお湯が出て始まった',t:'雪見の露天風呂が楽しめる温泉街'},
  'めがねミュージアム':{i:'👓',f:'めがね',d:'鯖江は、日本のめがねフレームの大産地',t:'めがね作りの歴史と体験ができる'},
+ '越前大野の城下町':{i:'💧',f:'名水「御清水」',d:'大野は湧き水の町。御清水は名水百選のひとつ',t:'城下町には、400年以上前の町割りが今も残る'},
  '越前和紙の里':{i:'📜',f:'越前和紙',d:'1500年の歴史があるといわれる和紙',t:'紙すきの体験ができる'}};
 const BONUS={i:'🍵',f:'冬の水ようかん',d:'福井では、水ようかんは冬の味。こたつで食べる家が多い'};
 const RARE=[{k:'ふつう',c:'#8aa4bf',need:.42,brush:34},{k:'レア',c:'#d4a017',need:.55,brush:28},{k:'激レア',c:'#c2185b',need:.65,brush:22}];
@@ -1010,7 +1018,7 @@ function digSpots(){const r=planRes.find(x=>x.id===planSel)||planRes[0];if(!r)re
   let lv=rareOf(x.snow);if(maxSnow>=50){lv=k==='in'?2:Math.min(lv,1)}return {...x,kind:k,lv}})}
 function renderDig(){
  const el=$('digBook');if(!el)return;const sp=digSpots();if(!sp.length)return;
- const cc=$('digCourses');if(cc){cc.innerHTML=planRes.map(r=>`<button data-id="${r.id}" class="${r.id===planSel?'on':''}">${esc(r.name.replace('コース',''))}</button>`).join('');cc.querySelectorAll('button').forEach(b=>b.onclick=()=>{planSel=b.dataset.id;drawCourse(false);renderDig()})}
+ const cc=$('digCourses');if(cc){cc.innerHTML=planRes.map(r=>`<button data-id="${r.id}" class="${r.id===planSel?'on':''}">${esc(r.short)}</button>`).join('');cc.querySelectorAll('button').forEach(b=>b.onclick=()=>{planSel=b.dataset.id;drawCourse(false);renderDig()})}
  const got=sp.filter(s=>digBook[s.n]).length;
  el.innerHTML=`<h2>⛏ 雪の下のたからさがし</h2><p class="lead">コースの場所に着いたら、雪をほって、その土地の「たから」を見つけよう。今日の雪が多いほど、レアなカードが出ます。</p>
   <div class="dprog"><span style="width:${got/sp.length*100}%"></span></div><p class="dcount">${got} / ${sp.length} こ${got===sp.length?'　🎉 コンプリート！':'　ぜんぶ集めると、ごほうびカード'}</p>${got===sp.length?`<div class="bonus"><span>${BONUS.i}</span><div><b>ごほうび：${BONUS.f}</b><small>${BONUS.d}</small></div><span style="margin-left:auto">${dino(40)}</span></div>`:''}
