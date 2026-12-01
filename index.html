@@ -229,9 +229,24 @@ textarea{height:80px;resize:none}
 .digbtns{display:flex;gap:8px;margin-top:10px}.digbtns .send{flex:1;margin:0}
 .digask{margin-top:10px;padding:10px;border-radius:12px;background:var(--soft);font-size:13px}
 .digask div{display:flex;gap:6px;margin-top:8px}.digask button{flex:1;padding:9px 2px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:13px}
-.tr-guide{position:absolute;right:10px;bottom:10px;width:46px;height:46px;border-radius:50%;border:3px solid var(--rc)}
+.tr-guide{position:absolute;right:12px;bottom:12px;line-height:0}
 .bonus{display:flex;align-items:center;gap:10px;margin:4px 0 10px;padding:10px;border-radius:12px;border:2px solid #c2185b;background:color-mix(in srgb,#c2185b 8%,var(--bg))}
 .bonus span{font-size:34px}.bonus b{display:block;font-size:14px}.bonus small{font-size:12px;color:var(--sub)}.bonus img{width:40px;height:40px;border-radius:50%;margin-left:auto}
+.dino{position:relative;display:inline-block;width:var(--s);height:var(--s);flex:none}
+.dino img{width:100%;height:100%;border-radius:50%;border:3px solid #f28c38;display:block}
+.dino i{position:absolute;font-style:normal;line-height:1;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.dino .hat{font-size:calc(var(--s)*.42);left:18%;top:-18%;transform:rotate(-14deg)}
+.dino .side{font-size:calc(var(--s)*.36);right:-8%;bottom:-6%}
+.closet{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.closet h3{font-size:15px;margin:0 0 6px}
+.cl-top{display:flex;gap:14px;align-items:center;margin-bottom:8px}.cl-top p{font-size:12px;color:var(--sub);margin:0}
+.cl-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.cl-item{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);text-align:left;font-size:12px;display:flex;flex-direction:column;gap:3px}
+.cl-item .ci{font-size:24px}.cl-item b{font-size:13px}.cl-item small{color:var(--sub)}
+.cl-item.lock .ci{filter:grayscale(1);opacity:.35}
+.cl-item.on{border:2px solid #f28c38;background:color-mix(in srgb,#f28c38 10%,var(--bg))}
+.cl-item .demo-get{margin-top:4px;padding:5px;border-radius:8px;border:1px dashed #f28c38;background:none;font-size:11px;font-weight:700;color:#c25d12}
+.free{font-size:12px;margin:8px 0 0;padding:6px 10px;border-radius:8px;background:var(--soft)}
 </style>
 </head>
 <body>
@@ -313,7 +328,7 @@ textarea{height:80px;resize:none}
 <div class="toast" id="toast"></div>
 <div id="dig">
  <div class="top"><button id="digClose">閉じる</button><b id="digTitle">雪をほる</b><span style="width:40px"></span></div>
- <div class="digguide"><img src="mascot.png" alt="恐竜"><p id="digSay">雪をほってみよう！</p></div>
+ <div class="digguide"><span id="digDino"></span><p id="digSay">雪をほってみよう！</p></div>
  <div id="digStage"></div>
  <p id="digMsg"></p>
  <p class="note">カードは、この端末の中に保存されます。案内役はアプリの恐竜です。</p>
@@ -967,6 +982,27 @@ const BONUS={i:'🍵',f:'冬の水ようかん',d:'福井では、水ようか�
 const RARE=[{k:'ふつう',c:'#8aa4bf',need:.42,brush:34},{k:'レア',c:'#d4a017',need:.55,brush:28},{k:'激レア',c:'#c2185b',need:.65,brush:22}];
 const rareOf=snow=>snow>=50?2:snow>=10?1:0;
 let digBook=store.get('digBook',{});
+
+/* ---- 着せかえ：お店で買うと、恐竜の服が手に入る（遊ぶのは無料・ガチャなし） ---- */
+const COS={kani:{i:'🦀',n:'カニのぼうし',slot:'hat',shop:'越前がにのお店（協力店）',how:'越前がにを食べると'},
+ onsen:{i:'♨️',n:'温泉タオル',slot:'hat',shop:'あわら温泉の宿・日帰り湯',how:'お湯に入ると'},
+ yokan:{i:'🍵',n:'水ようかんとお茶',slot:'side',shop:'福井の和菓子店',how:'水ようかんを買うと'},
+ washi:{i:'🏮',n:'和紙のちょうちん',slot:'side',shop:'越前和紙の里',how:'紙すき体験・お買いものをすると'}};
+let closet=store.get('closet',[]);let wear=store.get('wear',{});
+function dino(px){return `<span class="dino" style="--s:${px}px"><img src="mascot.png" alt="恐竜">${['hat','side'].map(sl=>wear[sl]&&COS[wear[sl]]?`<i class="${sl}">${COS[wear[sl]].i}</i>`:'').join('')}</span>`}
+function getCos(id,demo){if(!COS[id])return;const c=COS[id];
+ if(!closet.includes(id)){closet.push(id);store.set('closet',closet)}
+ wear[c.slot]=id;store.set('wear',wear);toast(`${c.i} 「${c.n}」を手に入れた！${demo?'（デモ）':''}`);renderDig()}
+function closetHTML(){return `<div class="closet"><h3>🦖 わたしの恐竜（着せかえ）</h3>
+ <div class="cl-top">${dino(72)}<p>福井のお店で食べたり買ったりして、レジ横のQRを読むと、恐竜の服や小物が手に入ります。タップで着る・ぬぐ。</p></div>
+ <div class="cl-grid">${Object.entries(COS).map(([id,c])=>{const has=closet.includes(id),on=wear[c.slot]===id;
+  return `<button class="cl-item ${has?'':'lock'} ${on?'on':''}" data-id="${id}"><span class="ci">${c.i}</span><b>${esc(c.n)}${on?'（着ている）':''}</b><small>${has?esc(c.shop):'🔒 '+esc(c.shop)+'で'+esc(c.how)}</small>${!has&&DEMO?'<span class="demo-get">デモ：QRを読んだことにする</span>':''}</button>`}).join('')}</div>
+ <p class="free">遊ぶのは無料。お金で引く「ガチャ」はありません。服は、福井で実際に買いものをした人だけのしるしです。</p></div>`}
+function bindCloset(el){el.querySelectorAll('.cl-item').forEach(b=>b.onclick=()=>{const id=b.dataset.id,c=COS[id];
+ if(!closet.includes(id)){if(DEMO)getCos(id,true);else toast(`${c.shop}のQRを読むと手に入ります`);return}
+ wear[c.slot]=wear[c.slot]===id?null:id;store.set('wear',wear);renderDig()})}
+(function(){const q=new URLSearchParams(location.search).get('shop');if(q&&COS[q.toLowerCase()]){const id=q.toLowerCase();
+ history.replaceState(null,'',location.pathname+(DEMOV?'?demo='+DEMOV:''));setTimeout(()=>{getCos(id,false);show('dig')},600)}})();
 function digSpots(){const r=planRes.find(x=>x.id===planSel)||planRes[0];if(!r)return [];const kindOf=n=>{const st=r.stops.find(x=>x.n===n);return st?st.kind:(n==='福井駅'?'in':'out')};
  const maxSnow=Math.max(0,...r.visit.map(v=>v.snow||0));
  return [{n:'福井駅',snow:(weather[0]||{}).snow||0},...r.visit.map(v=>({n:v.n,snow:v.snow||0}))].filter(x=>FOSSIL[x.n]).map(x=>{const k=kindOf(x.n);
@@ -977,16 +1013,17 @@ function renderDig(){
  const cc=$('digCourses');if(cc){cc.innerHTML=planRes.map(r=>`<button data-id="${r.id}" class="${r.id===planSel?'on':''}">${esc(r.name.replace('コース',''))}</button>`).join('');cc.querySelectorAll('button').forEach(b=>b.onclick=()=>{planSel=b.dataset.id;drawCourse(false);renderDig()})}
  const got=sp.filter(s=>digBook[s.n]).length;
  el.innerHTML=`<h2>⛏ 雪の下のたからさがし</h2><p class="lead">コースの場所に着いたら、雪をほって、その土地の「たから」を見つけよう。今日の雪が多いほど、レアなカードが出ます。</p>
-  <div class="dprog"><span style="width:${got/sp.length*100}%"></span></div><p class="dcount">${got} / ${sp.length} こ${got===sp.length?'　🎉 コンプリート！':'　ぜんぶ集めると、ごほうびカード'}</p>${got===sp.length?`<div class="bonus"><span>${BONUS.i}</span><div><b>ごほうび：${BONUS.f}</b><small>${BONUS.d}</small></div><img src="mascot.png" alt=""></div>`:''}
+  <div class="dprog"><span style="width:${got/sp.length*100}%"></span></div><p class="dcount">${got} / ${sp.length} こ${got===sp.length?'　🎉 コンプリート！':'　ぜんぶ集めると、ごほうびカード'}</p>${got===sp.length?`<div class="bonus"><span>${BONUS.i}</span><div><b>ごほうび：${BONUS.f}</b><small>${BONUS.d}</small></div><span style="margin-left:auto">${dino(40)}</span></div>`:''}
   <div class="dgrid">${sp.map(s=>{const b=digBook[s.n];const rr=RARE[s.lv];return `<button class="dcard ${b?'got':''}" data-n="${esc(s.n)}" data-snow="${s.snow}" data-lv="${s.lv}" style="--rc:${b?RARE[b.r].c:rr.c}">
    ${b?`<span class="dic">${FOSSIL[s.n].i}</span><b>${esc(FOSSIL[s.n].f)}</b><small>${RARE[b.r].k}・${esc(s.n)}</small>`:`<span class="dic">❄</span><b>${esc(s.n)}</b><small>積雪${s.snow}cm・${rr.k}${s.lv===2&&s.kind==='in'?'（屋内）':''}</small>`}</button>`}).join('')}</div>${sp.some(x=>x.lv===2&&x.kind==='in')&&sp.some(x=>x.kind==='out'&&x.snow>=50)?'<p class="note">今日は大雪。激レアは、雪の中を歩かなくていい屋内の場所にあります。</p>':''}
-  ${DEMO?'<p class="note">デモでは、場所に行かなくても「着いたことにする」でほれます。</p>':''}`;
+  ${DEMO?'<p class="note">デモでは、場所に行かなくても「着いたことにする」でほれます。</p>':''}${closetHTML()}`;
+ bindCloset(el);
  el.querySelectorAll('.dcard').forEach(b=>b.onclick=()=>openDig(b.dataset.n,+b.dataset.snow,+b.dataset.lv));
 }
 function near(c,km){return new Promise(res=>{if(!navigator.geolocation)return res(false);navigator.geolocation.getCurrentPosition(p=>{const dx=(p.coords.longitude-c[0])*91,dy=(p.coords.latitude-c[1])*111;res(Math.hypot(dx,dy)<=km)},()=>res(false),{timeout:8000,maximumAge:60000})})}
 async function openDig(n,snow,lv){
  const f=FOSSIL[n];const r=lv??rareOf(snow);const R=RARE[r];
- $('dig').classList.add('on');$('digTitle').textContent=n;
+ $('dig').classList.add('on');$('digTitle').textContent=n;$('digDino').innerHTML=dino(56);
  $('digStage').innerHTML='<canvas id="digCv" width="600" height="600"></canvas>';
  const ok=digBook[n]||DEMO||await near(PC[n]||COORD[n],0.6);
  drawSnowLayer(snow,false);
@@ -1014,7 +1051,7 @@ function startDig(n,snow,r){
  /* たからのかけらを、雪の下にランダムにかくす */
  const bones=[];while(bones.length<N){const p={x:90+Math.random()*420,y:90+Math.random()*420,rot:Math.random()*360,found:false};if(bones.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>150))bones.push(p)}
  st.innerHTML=`<div class="ground"></div>${bones.map((b,i)=>`<span class="bone" id="bone${i}" style="left:${b.x/6}%;top:${b.y/6}%;transform:translate(-50%,-50%) rotate(${b.rot}deg)">${f.i}</span>`).join('')}<canvas id="digCv" width="600" height="600"></canvas>
-  <div class="treasure" id="digCard" style="--rc:${R.c}"><div class="tr-r">${R.k}</div><div class="tr-ic">${f.i}</div><div class="tr-n">${esc(f.f)}</div><div class="tr-d">${esc(f.d)}</div><div class="tr-t">📍${esc(n)}：${esc(f.t)}</div><img class="tr-guide" src="mascot.png" alt=""></div>`;
+  <div class="treasure" id="digCard" style="--rc:${R.c}"><div class="tr-r">${R.k}</div><div class="tr-ic">${f.i}</div><div class="tr-n">${esc(f.f)}</div><div class="tr-d">${esc(f.d)}</div><div class="tr-t">📍${esc(n)}：${esc(f.t)}</div><span class="tr-guide">${dino(46)}</span></div>`;
  drawSnowLayer(snow,true);const cv=$('digCv');const g=cv.getContext('2d');
  const upd=()=>{const k=bones.filter(b=>b.found).length;$('digMsg').innerHTML=`積雪 <b>${snow}cm</b>・雪の厚さ <b style="color:${R.c}">${R.k}</b>　<span class="bcount">${f.i.repeat(k)}${'▫️'.repeat(N-k)}</span>`};
  upd();say(`雪の下に「${f.f}」のかけらが${N}つ！ゆびでほってみて`);
