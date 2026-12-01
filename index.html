@@ -996,7 +996,7 @@ function getCos(id,demo){if(!COS[id])return;const c=COS[id];
 function closetHTML(){return `<div class="closet"><h3>🦖 わたしの恐竜（着せかえ）</h3>
  <div class="cl-top">${dino(72)}<p>福井のお店で食べたり買ったりして、レジ横のQRを読むと、恐竜の服や小物が手に入ります。タップで着る・ぬぐ。</p></div>
  <div class="cl-grid">${Object.entries(COS).map(([id,c])=>{const has=closet.includes(id),on=wear[c.slot]===id;
-  return `<button class="cl-item ${has?'':'lock'} ${on?'on':''}" data-id="${id}"><span class="ci">${c.i}</span><b>${esc(c.n)}${on?'（着ている）':''}</b><small>${has?esc(c.shop):'🔒 '+esc(c.shop)+'で'+esc(c.how)}</small>${!has&&DEMO?'<span class="demo-get">デモ：QRを読んだことにする</span>':''}</button>`}).join('')}</div>
+  return `<button class="cl-item ${has?'':'lock'} ${on?'on':''}" data-id="${id}"><span class="ci">${c.i}</span><b>${esc(c.n)}</b><small>${on?'<b style="color:#c25d12">着ている</b>　':''}${has?esc(c.shop):'🔒 '+esc(c.shop)+'で'+esc(c.how)}</small>${!has&&DEMO?'<span class="demo-get">デモ：QRを読んだことにする</span>':''}</button>`}).join('')}</div>
  <p class="free">遊ぶのは無料。お金で引く「ガチャ」はありません。服は、福井で実際に買いものをした人だけのしるしです。</p></div>`}
 function bindCloset(el){el.querySelectorAll('.cl-item').forEach(b=>b.onclick=()=>{const id=b.dataset.id,c=COS[id];
  if(!closet.includes(id)){if(DEMO)getCos(id,true);else toast(`${c.shop}のQRを読むと手に入ります`);return}
